@@ -54,6 +54,8 @@
             <Button x:Name="AllCategoryButton" Tag="Alle" Content="⌂    Alle Spiele" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
             <Button Tag="Favoriten" Content="☆    Favoriten" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
             <Button Tag="Minecraft" Content="▧    Minecraft" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+            <Button Tag="Steam" Content="S    Steam" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+            <Button Tag="Epic Games" Content="E    Epic Games" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
             <Button Tag="Apps" Content="◉    Apps" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom" Margin="4,0,4,8">
@@ -65,7 +67,8 @@
                 <TextBlock x:Name="LibraryCountText" Text="0 Einträge" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
               </StackPanel>
             </Border>
-            <Button Content="＋   Spiel hinzufügen" Click="AddGame_Click" HorizontalContentAlignment="Left" />
+            <Button Content="＋   Spiel hinzufügen" Click="AddGame_Click" HorizontalContentAlignment="Left" Margin="0,0,0,6" />
+            <Button Content="⇩   Steam &amp; Epic importieren" Click="ImportLibraries_Click" HorizontalContentAlignment="Left" />
           </StackPanel>
         </DockPanel>
       </Border>

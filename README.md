@@ -40,6 +40,8 @@ Der Hub startet die Verknüpfung; er liest keine privaten Launcher-Datenbanken a
 
 ## Steam- und Epic-Spiele hinzufügen
 
+Über **Steam & Epic importieren** scannt der Hub die lokalen Steam-Bibliotheksdateien und Epic-Installationsmanifeste, zeigt die Anzahl neuer Spiele zur Bestätigung und fügt sie gesammelt hinzu. Erneutes Scannen erzeugt keine Duplikate. Dabei werden nur **lokal installierte** Spiele gelesen; es gibt keine Kontoanmeldung, keinen Netzwerkzugriff und keine Synchronisierung der gesamten Kaufhistorie. Nicht installierte Spiele musst du weiterhin manuell hinzufügen oder später installieren und erneut scannen.
+
 - **Steam-Launcher:** Im Hub unter **Spiel hinzufügen** als Startart **App-Link** und `steam://open/main` eintragen.
 - **Steam-Spiel:** Die Steam-App-ID verwenden, z. B. `steam://rungameid/APP-ID`. Alternativ in Steam beim Spiel **Verwalten → Desktop-Verknüpfung hinzufügen** und diese `.lnk` im Hub als Windows-Verknüpfung auswählen.
 - **Epic-Spiel:** In der Epic-Bibliothek beim Spiel das Menü öffnen und **Verknüpfung erstellen** wählen. Danach im Hub die erzeugte `.lnk` als Windows-Verknüpfung hinzufügen. Für den Epic-Launcher selbst kannst du seine `EpicGamesLauncher.exe` auswählen oder einen bei dir registrierten Epic-App-Link verwenden.

@@ -11,6 +11,7 @@ public partial class MainWindow : Window
     private readonly LibraryStore _store = new();
     private readonly LaunchService _launcher = new();
     private readonly MinecraftOptionsService _minecraftOptions = new();
+    private readonly LibraryImportService _libraryImporter = new();
     private readonly GamepadService _controller = new();
     private readonly List<LibraryItem> _items;
     private readonly List<Button> _cards = [];
@@ -87,6 +88,8 @@ public partial class MainWindow : Window
         {
             "Favoriten" => x.IsFavorite,
             "Minecraft" => x.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase),
+            "Steam" => x.Category.Equals("Steam", StringComparison.OrdinalIgnoreCase),
+            "Epic Games" => x.Category.Equals("Epic Games", StringComparison.OrdinalIgnoreCase),
             "Apps" => x.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase),
             _ => true
         }).OrderByDescending(x => x.IsFavorite).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -95,6 +98,8 @@ public partial class MainWindow : Window
         {
             "Favoriten" => "Deine Favoriten",
             "Minecraft" => "Minecraft",
+            "Steam" => "Steam",
+            "Epic Games" => "Epic Games",
             "Apps" => "Apps & Medien",
             _ => "Deine Spiele"
         };
@@ -245,6 +250,42 @@ public partial class MainWindow : Window
         finally { _dialogOpen = false; }
     }
 
+    private void ImportLibraries_Click(object sender, RoutedEventArgs e)
+    {
+        _dialogOpen = true;
+        try
+        {
+            var result = _libraryImporter.ScanInstalledGames(_items);
+            if (result.NewGames.Count == 0)
+            {
+                var message = result.SteamFound + result.EpicFound == 0
+                    ? "Keine lokal installierten Steam- oder Epic-Spiele gefunden. Installierte Spiele werden aus den lokalen Launcher-Dateien gelesen; es wird kein Konto verbunden."
+                    : $"{result.SteamFound} Steam- und {result.EpicFound} Epic-Spiele gefunden, aber sie sind bereits in deiner Hub-Bibliothek. Es gibt nichts Neues zu importieren.";
+                MessageBox.Show(this, message, "Steam & Epic importieren", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var answer = MessageBox.Show(this,
+                $"Gefunden: {result.SteamFound} Steam- und {result.EpicFound} Epic-Spiele. Davon {result.NewGames.Count} noch nicht importiert.\n\nAlle neuen lokal installierten Spiele zur Hub-Bibliothek hinzufügen?",
+                "Steam & Epic importieren", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (answer != MessageBoxResult.Yes) return;
+
+            _items.AddRange(result.NewGames);
+            _store.SaveLibrary(_items);
+            _category = "Alle";
+            _selectedIndex = 0;
+            RenderLibrary();
+            UpdateSummary();
+            SetStatus($"{result.NewGames.Count} Steam-/Epic-Spiele importiert. Erneutes Scannen fügt keine Duplikate hinzu.");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Die lokalen Launcher-Bibliotheken konnten nicht gelesen werden: {ex.Message}",
+                "Steam & Epic importieren", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _dialogOpen = false; }
+    }
+
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         _dialogOpen = true;
@@ -375,7 +416,7 @@ public partial class MainWindow : Window
 
     private void CycleCategory(int delta)
     {
-        var categories = new[] { "Alle", "Favoriten", "Minecraft", "Apps" };
+        var categories = new[] { "Alle", "Favoriten", "Minecraft", "Steam", "Epic Games", "Apps" };
         var current = Array.IndexOf(categories, _category);
         _category = categories[(current + delta + categories.Length) % categories.Length];
         _selectedIndex = 0;

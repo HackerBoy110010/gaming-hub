@@ -16,6 +16,8 @@ public sealed class LibraryItem
     public string ProcessName { get; set; } = "";
     // Optional path to a Minecraft Java instance's options.txt.
     public string GameOptionsFile { get; set; } = "";
+    // Stable local provider id used to avoid duplicate Steam/Epic imports.
+    public string ExternalId { get; set; } = "";
     public bool IsFavorite { get; set; }
     public bool IsHidden { get; set; }
     public long PlaySeconds { get; set; }

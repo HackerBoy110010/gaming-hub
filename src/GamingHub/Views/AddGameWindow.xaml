@@ -16,7 +16,7 @@
         <TextBox x:Name="NameBox" />
         <TextBlock Text="BEREICH" Style="{StaticResource LabelStyle}" />
         <ComboBox x:Name="CategoryBox" SelectedIndex="0" SelectionChanged="CategoryBox_SelectionChanged">
-          <ComboBoxItem Content="Minecraft"/><ComboBoxItem Content="Spiele"/><ComboBoxItem Content="Emulation"/><ComboBoxItem Content="Apps"/>
+          <ComboBoxItem Content="Minecraft"/><ComboBoxItem Content="Spiele"/><ComboBoxItem Content="Steam"/><ComboBoxItem Content="Epic Games"/><ComboBoxItem Content="Emulation"/><ComboBoxItem Content="Apps"/>
         </ComboBox>
         <TextBlock Text="STARTART" Style="{StaticResource LabelStyle}" />
         <ComboBox x:Name="KindBox" SelectionChanged="KindBox_SelectionChanged" SelectedIndex="0">
