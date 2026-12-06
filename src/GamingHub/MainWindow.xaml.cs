@@ -1,0 +1,428 @@
+using System.Windows.Threading;
+using GamingHub.Models;
+using GamingHub.Services;
+using GamingHub.Views;
+
+namespace GamingHub;
+
+public partial class MainWindow : Window
+{
+    private readonly LibraryStore _store = new();
+    private readonly LaunchService _launcher = new();
+    private readonly XInputController _controller = new();
+    private readonly List<LibraryItem> _items;
+    private readonly List<Button> _cards = [];
+    private readonly DispatcherTimer _inputTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
+    private readonly SessionTracker _sessions;
+    private readonly BorderlessWindowManager _windowMode;
+    private HubSettings _settings;
+    private OverlayWindow? _overlay;
+    private HotKeyService? _hotKey;
+    private PadButtons _previousButtons;
+    private short _previousLeftX;
+    private short _previousLeftY;
+    private bool _overlayChordDown;
+    private bool _dialogOpen;
+    private int _selectedIndex;
+    private string _category = "Alle";
+    private bool _lastPadConnected;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _items = _store.LoadLibrary();
+        _settings = _store.LoadSettings();
+        ApplyTheme(_settings.Theme);
+        _overlay = new OverlayWindow();
+        _sessions = new SessionTracker(() => _store.SaveLibrary(_items), SetStatus);
+        _windowMode = new BorderlessWindowManager(SetStatus);
+        _inputTimer.Tick += InputTimer_Tick;
+        _inputTimer.Start();
+        RenderLibrary();
+        UpdateSummary();
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        _hotKey = new HotKeyService(this, ToggleOverlay);
+        if (_items.Count == 0)
+            SetStatus("Willkommen. Füge eine von Modrinth erstellte Minecraft-Verknüpfung hinzu, um zu starten.");
+    }
+
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        _inputTimer.Stop();
+        _hotKey?.Dispose();
+        _sessions.Dispose();
+        _windowMode.Dispose();
+        _overlay?.Close();
+        _store.SaveLibrary(_items);
+        _store.SaveSettings(_settings);
+    }
+
+    private void Category_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string category }) return;
+        _category = category;
+        _selectedIndex = 0;
+        RenderLibrary();
+    }
+
+    private void RenderLibrary()
+    {
+        LibraryGrid.Children.Clear();
+        _cards.Clear();
+        var filtered = _items.Where(x => !x.IsHidden).Where(x => _category switch
+        {
+            "Favoriten" => x.IsFavorite,
+            "Minecraft" => x.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase),
+            "Apps" => x.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase),
+            _ => true
+        }).OrderByDescending(x => x.IsFavorite).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        PageTitle.Text = _category switch
+        {
+            "Favoriten" => "Deine Favoriten",
+            "Minecraft" => "Minecraft",
+            "Apps" => "Apps & Medien",
+            _ => "Deine Spiele"
+        };
+        PageSubtitle.Text = filtered.Count == 0
+            ? "Hier ist noch Platz für deine Spiele und Launcher."
+            : $"{filtered.Count} Eintrag{(filtered.Count == 1 ? "" : "e")} · lokal auf diesem PC";
+
+        if (filtered.Count == 0)
+        {
+            var empty = new Border
+            {
+                Width = 530, Height = 220, Margin = new Thickness(10), Padding = new Thickness(24),
+                CornerRadius = new CornerRadius(24), Background = (Brush)FindResource("SurfaceRaisedBrush")
+            };
+            var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            panel.Children.Add(new TextBlock { Text = "Dein nächstes Spiel kommt hierher", FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextBrush") });
+            panel.Children.Add(new TextBlock { Text = "Füge eine Modrinth-Instanz-Verknüpfung (.lnk), ein Spiel oder eine App hinzu.",
+                Margin = new Thickness(0, 8, 0, 16), TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("MutedBrush") });
+            var add = new Button { Content = "+  Eintrag hinzufügen", HorizontalAlignment = HorizontalAlignment.Left };
+            add.Click += AddGame_Click;
+            panel.Children.Add(add);
+            empty.Child = panel;
+            LibraryGrid.Children.Add(empty);
+            return;
+        }
+
+        foreach (var item in filtered)
+        {
+            var card = CreateCard(item);
+            _cards.Add(card);
+            LibraryGrid.Children.Add(card);
+        }
+        _selectedIndex = Math.Clamp(_selectedIndex, 0, Math.Max(0, _cards.Count - 1));
+        SetCardFocus();
+    }
+
+    private Button CreateCard(LibraryItem item)
+    {
+        var button = new Button
+        {
+            Width = 258, Height = 188, Margin = new Thickness(9), Padding = new Thickness(0),
+            Background = (Brush)FindResource("SurfaceRaisedBrush"), BorderBrush = (Brush)FindResource("OutlineBrush"),
+            BorderThickness = new Thickness(1), Tag = item, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch, Focusable = true
+        };
+        var outer = new Border { CornerRadius = new CornerRadius(23), Padding = new Thickness(17), Background = (Brush)FindResource("SurfaceRaisedBrush") };
+        var layout = new Grid();
+        layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var top = new Grid();
+        var icon = new Border { Width = 58, Height = 58, CornerRadius = new CornerRadius(20), Background = (Brush)FindResource("PrimaryContainerBrush"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        icon.Child = new TextBlock { Text = item.Initials, Foreground = (Brush)FindResource("PrimaryBrush"), FontSize = 19, FontWeight = FontWeights.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        top.Children.Add(icon);
+        var favorite = new TextBlock { Text = item.IsFavorite ? "★" : "", FontSize = 18, Foreground = (Brush)FindResource("PrimaryBrush"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+        top.Children.Add(favorite);
+        var category = new TextBlock { Text = item.Category.ToUpperInvariant(), FontSize = 10,
+            Foreground = (Brush)FindResource("MutedBrush"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
+        top.Children.Add(category);
+        layout.Children.Add(top);
+
+        var detail = new StackPanel { Margin = new Thickness(0, 13, 0, 0) };
+        Grid.SetRow(detail, 1);
+        detail.Children.Add(new TextBlock { Text = item.Name, FontSize = 17, FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+        detail.Children.Add(new TextBlock { Text = item.PlaySeconds > 0 ? item.PlaytimeLabel : item.LaunchKind switch { "Uri" => "App-Link", "Shortcut" => "Windows-Verknüpfung", _ => "Programm" },
+            FontSize = 12, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 3, 0, 0) });
+        layout.Children.Add(detail);
+        outer.Child = layout;
+        button.Content = outer;
+        button.Click += LaunchCard_Click;
+        button.PreviewMouseLeftButtonDown += (_, _) =>
+        {
+            _selectedIndex = _cards.IndexOf(button);
+            SetCardFocus();
+        };
+        button.GotKeyboardFocus += (_, _) =>
+        {
+            var index = _cards.IndexOf(button);
+            if (index >= 0) { _selectedIndex = index; SetCardFocus(); }
+        };
+        return button;
+    }
+
+    private void SetCardFocus()
+    {
+        for (var i = 0; i < _cards.Count; i++)
+        {
+            _cards[i].BorderBrush = i == _selectedIndex ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("OutlineBrush");
+            _cards[i].BorderThickness = i == _selectedIndex ? new Thickness(2) : new Thickness(1);
+        }
+    }
+
+    private void LaunchCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: LibraryItem item }) LaunchItem(item);
+    }
+
+    private void LaunchItem(LibraryItem item)
+    {
+        try
+        {
+            var process = _launcher.Launch(item);
+            if (!item.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase))
+            {
+                _sessions.Start(item, process);
+                if (item.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase) && _settings.BorderlessMinecraft)
+                    _windowMode.Start(string.IsNullOrWhiteSpace(item.ProcessName) ? "javaw" : item.ProcessName);
+            }
+            else
+                SetStatus($"{item.Name} gestartet.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus(ex switch
+            {
+                FileNotFoundException => $"Nicht gefunden: {ex.Message}",
+                DirectoryNotFoundException => $"Ordner nicht gefunden: {ex.Message}",
+                _ => $"Start fehlgeschlagen: {ex.Message}"
+            });
+        }
+    }
+
+    private void AddGame_Click(object sender, RoutedEventArgs e)
+    {
+        _dialogOpen = true;
+        try
+        {
+            var dialog = new AddGameWindow { Owner = this };
+            if (dialog.ShowDialog() == true && dialog.Result is { } item)
+            {
+                _items.Add(item);
+                _store.SaveLibrary(_items);
+                _category = "Alle";
+                RenderLibrary();
+                UpdateSummary();
+                SetStatus($"{item.Name} zur lokalen Bibliothek hinzugefügt.");
+            }
+        }
+        finally { _dialogOpen = false; }
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        _dialogOpen = true;
+        try
+        {
+            var dialog = new SettingsWindow(_settings, _store.DataFolder) { Owner = this };
+            if (dialog.ShowDialog() == true)
+            {
+                _settings = dialog.Settings;
+                _store.SaveSettings(_settings);
+                ApplyTheme(_settings.Theme);
+                SetStatus("Einstellungen gespeichert.");
+            }
+        }
+        finally { _dialogOpen = false; }
+    }
+
+    private void Spotify_Click(object sender, RoutedEventArgs e) => OpenUri("spotify:", "Spotify");
+    private void Discord_Click(object sender, RoutedEventArgs e) => OpenUri("discord://-/channels/@me", "Discord");
+
+    private void OpenUri(string uri, string name)
+    {
+        try { LaunchService.LaunchUri(uri); SetStatus($"{name} wurde geöffnet."); }
+        catch (Exception ex) { SetStatus($"{name} konnte nicht geöffnet werden: {ex.Message}"); }
+    }
+
+    private void Overlay_Click(object sender, RoutedEventArgs e) => ToggleOverlay();
+
+    private void ToggleOverlay()
+    {
+        if (_overlay is null) return;
+        if (_overlay.IsVisible)
+        {
+            _overlay.HideOverlay();
+            SetStatus("Schnellzugriff geschlossen.");
+        }
+        else
+        {
+            _overlay.ShowOverlay();
+            SetStatus("Schnellzugriff geöffnet. Controller: Steuerkreuz bewegen, A auswählen, B schließen.");
+        }
+    }
+
+    private void Exit_Click(object sender, RoutedEventArgs e)
+    {
+        var result = MessageBox.Show(this, "Gaming Hub beenden? Ein laufendes Spiel wird nicht geschlossen.", "Gaming Hub", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (result == MessageBoxResult.Yes) Close();
+    }
+
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (_overlay?.IsVisible == true)
+        {
+            if (e.Key is Key.Escape or Key.Back) { _overlay.HideOverlay(); e.Handled = true; return; }
+            if (e.Key is Key.Left or Key.Up) { _overlay.MoveSelection(-1); e.Handled = true; return; }
+            if (e.Key is Key.Right or Key.Down) { _overlay.MoveSelection(1); e.Handled = true; return; }
+            if (e.Key is Key.Enter or Key.Space) { _overlay.ActivateSelection(); e.Handled = true; return; }
+        }
+        if (e.Key == Key.F9) { ToggleOverlay(); e.Handled = true; return; }
+        if (_cards.Count == 0) return;
+        switch (e.Key)
+        {
+            case Key.Left: MoveCard(-1); e.Handled = true; break;
+            case Key.Right: MoveCard(1); e.Handled = true; break;
+            case Key.Up: MoveCard(-3); e.Handled = true; break;
+            case Key.Down: MoveCard(3); e.Handled = true; break;
+            case Key.Enter: _cards[_selectedIndex].RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; break;
+            case Key.Y: ToggleFavoriteSelected(); e.Handled = true; break;
+            case Key.Escape when _category != "Alle": _category = "Alle"; RenderLibrary(); e.Handled = true; break;
+        }
+    }
+
+    private void CycleCategory(int delta)
+    {
+        var categories = new[] { "Alle", "Favoriten", "Minecraft", "Apps" };
+        var current = Array.IndexOf(categories, _category);
+        _category = categories[(current + delta + categories.Length) % categories.Length];
+        _selectedIndex = 0;
+        RenderLibrary();
+    }
+
+    private void MoveCard(int amount)
+    {
+        if (_cards.Count == 0) return;
+        _selectedIndex = Math.Clamp(_selectedIndex + amount, 0, _cards.Count - 1);
+        SetCardFocus();
+        _cards[_selectedIndex].Focus();
+    }
+
+    private void ToggleFavoriteSelected()
+    {
+        if (_cards.Count == 0 || _cards[_selectedIndex].Tag is not LibraryItem item) return;
+        item.IsFavorite = !item.IsFavorite;
+        _store.SaveLibrary(_items);
+        RenderLibrary();
+        UpdateSummary();
+    }
+
+    private void InputTimer_Tick(object? sender, EventArgs e)
+    {
+        var state = _controller.ReadAny();
+        if (!_dialogOpen && state.IsConnected != _lastPadConnected)
+        {
+            _lastPadConnected = state.IsConnected;
+            ControllerStatus.Text = state.IsConnected ? "FUNLAB Firefly · verbunden" : "Controller nicht erkannt · PC-Modus / Bluetooth prüfen";
+        }
+        if (_dialogOpen || !state.IsConnected)
+        {
+            _previousButtons = state.Buttons;
+            _previousLeftX = state.LeftX;
+            _previousLeftY = state.LeftY;
+            return;
+        }
+
+        if (_overlay?.IsVisible == true)
+        {
+            HandleOverlayInput(state);
+            _previousButtons = state.Buttons;
+            _previousLeftX = state.LeftX;
+            _previousLeftY = state.LeftY;
+            return;
+        }
+
+        var chordMask = (PadButtons)_settings.OverlayButtonMask;
+        var chordDown = chordMask != PadButtons.None && (state.Buttons & chordMask) == chordMask;
+        if (chordDown && !_overlayChordDown)
+        {
+            _overlayChordDown = true;
+            ToggleOverlay();
+            _previousButtons = state.Buttons;
+            _previousLeftX = state.LeftX;
+            _previousLeftY = state.LeftY;
+            return;
+        }
+        _overlayChordDown = chordDown;
+
+        var pressed = state.Buttons & ~_previousButtons;
+        if (pressed.HasFlag(PadButtons.LeftShoulder)) CycleCategory(-1);
+        if (pressed.HasFlag(PadButtons.RightShoulder)) CycleCategory(1);
+        var moveX = DirectionPressed(state.LeftX, _previousLeftX, 16000) || (state.Buttons.HasFlag(PadButtons.DpadRight) && !_previousButtons.HasFlag(PadButtons.DpadRight)) ? 1 :
+                    DirectionPressed(state.LeftX, _previousLeftX, -16000) || (state.Buttons.HasFlag(PadButtons.DpadLeft) && !_previousButtons.HasFlag(PadButtons.DpadLeft)) ? -1 : 0;
+        var moveY = DirectionPressed(state.LeftY, _previousLeftY, 16000) || (state.Buttons.HasFlag(PadButtons.DpadUp) && !_previousButtons.HasFlag(PadButtons.DpadUp)) ? -1 :
+                    DirectionPressed(state.LeftY, _previousLeftY, -16000) || (state.Buttons.HasFlag(PadButtons.DpadDown) && !_previousButtons.HasFlag(PadButtons.DpadDown)) ? 1 : 0;
+        if (moveX != 0) MoveCard(moveX);
+        if (moveY != 0) MoveCard(moveY * 3);
+        if (pressed.HasFlag(PadButtons.A) && _cards.Count > 0) LaunchItem((LibraryItem)_cards[_selectedIndex].Tag);
+        if (pressed.HasFlag(PadButtons.Y)) ToggleFavoriteSelected();
+        if (pressed.HasFlag(PadButtons.B) && _category != "Alle") { _category = "Alle"; RenderLibrary(); }
+
+        _previousButtons = state.Buttons;
+        _previousLeftX = state.LeftX;
+        _previousLeftY = state.LeftY;
+    }
+
+    private void HandleOverlayInput(PadState state)
+    {
+        var pressed = state.Buttons & ~_previousButtons;
+        if (pressed.HasFlag(PadButtons.B)) { _overlay?.HideOverlay(); return; }
+        if (pressed.HasFlag(PadButtons.DpadLeft) || state.LeftX < -16000 && _previousLeftX >= -16000) _overlay?.MoveSelection(-1);
+        if (pressed.HasFlag(PadButtons.DpadUp) || state.LeftY > 16000 && _previousLeftY <= 16000) _overlay?.MoveSelection(-1);
+        if (pressed.HasFlag(PadButtons.DpadRight) || state.LeftX > 16000 && _previousLeftX <= 16000) _overlay?.MoveSelection(1);
+        if (pressed.HasFlag(PadButtons.DpadDown) || state.LeftY < -16000 && _previousLeftY >= -16000) _overlay?.MoveSelection(1);
+        if (pressed.HasFlag(PadButtons.A)) _overlay?.ActivateSelection();
+    }
+
+    private static bool DirectionPressed(short current, short previous, int threshold) =>
+        threshold >= 0 ? current >= threshold && previous < threshold : current <= threshold && previous > threshold;
+
+    private void UpdateSummary()
+    {
+        var visible = _items.Count(x => !x.IsHidden);
+        LibraryCountText.Text = $"{visible} Eintrag{(visible == 1 ? "" : "e")}";
+        var total = TimeSpan.FromSeconds(_items.Sum(x => x.PlaySeconds));
+        PlaytimeText.Text = total.TotalMinutes < 1 ? "Noch keine Spielzeit" : $"{(int)total.TotalHours} Std. {total.Minutes:D2} Min.";
+    }
+
+    private void SetStatus(string message)
+    {
+        StatusText.Text = message;
+        UpdateSummary();
+    }
+
+    private void ApplyTheme(string theme)
+    {
+        var values = theme switch
+        {
+            "OLED" => new[] { "#000000", "#101014", "#1C1C22", "#D0BCFF", "#493A66", "#231A32", "#FFFFFF", "#BDB8C8", "#45454F" },
+            "Nachtblau" => new[] { "#0B1019", "#141C29", "#1C2A3B", "#A9C7FF", "#344B72", "#17243A", "#EDF3FF", "#B4C1D6", "#39485D" },
+            "Hell" => new[] { "#F6F1F8", "#F0EAF3", "#E7DFF0", "#604B7A", "#E3D5F7", "#F0E6FF", "#211B26", "#625B68", "#C9C0CF" },
+            _ => new[] { "#101116", "#191A22", "#23242E", "#D5C4FF", "#4B3C6C", "#241A35", "#F0EDF6", "#B9B5C4", "#454650" }
+        };
+        var keys = new[] { "CanvasBrush", "SurfaceBrush", "SurfaceRaisedBrush", "PrimaryBrush", "PrimaryContainerBrush", "OnPrimaryBrush", "TextBrush", "MutedBrush", "OutlineBrush" };
+        for (var i = 0; i < keys.Length; i++)
+        {
+            var color = (Color)ColorConverter.ConvertFromString(values[i]);
+            Application.Current.Resources[keys[i]] = new SolidColorBrush(color);
+        }
+    }
+}

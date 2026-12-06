@@ -1,0 +1,117 @@
+<Window x:Class="GamingHub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Gaming Hub" WindowStyle="None" ResizeMode="NoResize"
+        WindowState="Maximized" Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI"
+        KeyDown="Window_KeyDown" Loaded="Window_Loaded" Closed="Window_Closed">
+  <Grid Margin="28">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="72" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="42" />
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="6,0,6,14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Border Width="44" Height="44" CornerRadius="16" Background="{DynamicResource PrimaryContainerBrush}" Margin="0,0,12,0">
+          <TextBlock Text="GH" Foreground="{DynamicResource PrimaryBrush}" FontSize="19" FontWeight="Bold"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="Gaming Hub" FontSize="19" FontWeight="SemiBold" />
+          <TextBlock Text="DEIN SPIELPLATZ · LOKAL &amp; PRIVAT" FontSize="10"
+                     Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Content="♫  Spotify" Click="Spotify_Click" Margin="0,0,8,0" Padding="16,11" />
+        <Button Content="◉  Discord" Click="Discord_Click" Margin="0,0,8,0" Padding="16,11" />
+        <Button Content="▤  Overlay" Click="Overlay_Click" Margin="0,0,8,0" Padding="16,11" />
+        <Button Content="⚙" Click="Settings_Click" ToolTip="Einstellungen" Padding="15,11" Margin="0,0,8,0" />
+        <Button Content="⏻" Click="Exit_Click" ToolTip="Hub beenden" Padding="15,11" />
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="224" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="26" Padding="14" Margin="0,0,20,0">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="BIBLIOTHEK" Foreground="{DynamicResource MutedBrush}" FontSize="10"
+                       FontWeight="Bold" Margin="12,12,0,12" />
+            <Button Tag="Alle" Content="⌂    Alle Spiele" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+            <Button Tag="Favoriten" Content="☆    Favoriten" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+            <Button Tag="Minecraft" Content="▧    Minecraft" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+            <Button Tag="Apps" Content="◉    Apps" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="4,0,4,8">
+            <Border Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="20" Padding="15" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="DEINE SITZUNGEN" FontSize="10" FontWeight="Bold"
+                           Foreground="{DynamicResource MutedBrush}" />
+                <TextBlock x:Name="PlaytimeText" Text="Noch keine Spielzeit" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3" />
+                <TextBlock x:Name="LibraryCountText" Text="0 Einträge" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+              </StackPanel>
+            </Border>
+            <Button Content="＋   Spiel hinzufügen" Click="AddGame_Click" HorizontalContentAlignment="Left" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Column="1">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="4,0,4,20">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="PageTitle" Text="Deine Spiele" FontSize="34" FontWeight="SemiBold" />
+            <TextBlock x:Name="PageSubtitle" Text="Alles für deinen nächsten Spielabend an einem Ort." FontSize="14"
+                       Foreground="{DynamicResource MutedBrush}" Margin="2,6,0,0" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="＋  Hinzufügen" Click="AddGame_Click" VerticalAlignment="Center" Padding="20,14" />
+        </Grid>
+
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="26" Padding="20">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <WrapPanel x:Name="LibraryGrid" />
+          </ScrollViewer>
+        </Border>
+
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="16" Padding="14,9" Margin="0,12,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" Text="Willkommen. Füge eine Modrinth-Instanz-Verknüpfung oder ein Spiel hinzu."
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="ControllerStatus" Grid.Column="1" Text="Controller wird gesucht …"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="18,0,0,0" />
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <Grid Grid.Row="2" Margin="6,10,6,0">
+      <TextBlock Text="STEUERKREUZ  ·  A STARTEN  ·  Y FAVORIT  ·  L/R KATEGORIE  ·  BELEGTER KURZBEFEHL OVERLAY"
+                 FontSize="10" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+      <TextBlock Text="MATERIAL YOU · EXPRESSIVE   /   OFFLINE-FIRST" FontSize="10"
+                 Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+    </Grid>
+  </Grid>
+</Window>

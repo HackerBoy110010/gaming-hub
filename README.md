@@ -1,1 +1,58 @@
-# gaming-hub
+# Gaming Hub
+
+Ein lokaler, controller-tauglicher Windows-Gaming-Hub für den Couch-PC. Der erste Prototyp konzentriert sich auf Minecraft/Modrinth, Discord und Spotify. Er nutzt WPF und die Windows-XInput-Schnittstelle; es gibt keine Cloud-Anmeldung, Telemetrie oder zusätzlichen NuGet-Abhängigkeiten.
+
+> **Status:** früher Windows-Prototyp. Der Quellcode ist hier vorbereitet, aber in dieser Arbeitsumgebung konnte er nicht mit dem Windows-.NET-SDK gebaut oder auf deiner Hardware getestet werden. Overlay, Modrinth-Verknüpfung und FUNLAB-Controller müssen auf Windows 11 praktisch geprüft werden.
+
+## Starten
+
+Voraussetzung: Windows 11 und [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+1. Repo herunterladen oder klonen.
+2. `run.bat` doppelklicken – oder im Repo-Ordner ausführen:
+   ```powershell
+   dotnet run --project .\src\GamingHub\GamingHub.csproj
+   ```
+3. Im Hub **Spiel hinzufügen** wählen.
+
+Ein eigenständiges Windows-x64-Paket lässt sich auf Windows mit dem .NET 10 SDK erzeugen:
+
+```powershell
+dotnet publish .\src\GamingHub\GamingHub.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+
+## Minecraft aus Modrinth eintragen
+
+1. In der Modrinth-App bei deiner Minecraft-Instanz **Verknüpfung erstellen** auswählen.
+2. Im Hub **Spiel hinzufügen** → Startart **Windows-Verknüpfung (.lnk)** → die erzeugte Verknüpfung auswählen.
+3. Bereich **Minecraft** verwenden. **Spiel-Prozess** wird dafür automatisch mit `javaw` vorausgefüllt; ändere den Wert nur, falls dein Launcher einen anderen Java-Prozess verwendet. So misst der Hub den Minecraft-Prozess statt den Modrinth-Launcher.
+4. Speichern und mit **A** oder Mausklick starten.
+
+Der Hub startet die Verknüpfung; er liest keine privaten Launcher-Datenbanken aus. Modrinth bleibt zunächst geöffnet. Der Hub beendet keine Prozesse automatisch.
+
+Für Programme kannst du EXE-Pfad, optionale Argumente und Arbeitsordner erfassen. Umgebungsvariablen wie `%LOCALAPPDATA%` werden erweitert. Für Apps sind `spotify:`, `discord:` und `steam:` als App-Links zugelassen. Das Starten funktioniert nur, wenn Windows dafür einen passenden Handler beziehungsweise eine installierte App hat.
+
+## Controller und Overlay
+
+- Im Controller **PC-Modus** mit `B + HOME` koppeln (FUNLAB-Firefly-Anleitung); Windows muss den Controller als XInput-Gerät erkennen.
+- D-Pad/linker Stick navigiert, **A** startet, **Y** setzt Favoriten, **L/R** wechselt Kategorien und **B** führt zur Gesamtbibliothek zurück.
+- Unter **Einstellungen → Belegung lernen** kannst du eine Controller-Taste oder Tastenkombination fürs Overlay aufnehmen. Die Eingabe wird nicht aus Minecraft herausgefiltert: Wähle eine Kombination, die im Spiel nichts Unerwünschtes auslöst. Die Firefly-Rücktasten können programmierte andere Gamepad-Tasten wiederholen; sie erscheinen nicht zwingend als eigenständige Windows-Tasten.
+- `Ctrl + Alt + Leertaste` öffnet das Schnellzugriffs-Overlay. Darin funktionieren Medien- und Lautstärketasten sowie Discord-/Spotify-Start; bei Medienbefehlen reagiert die aktive Windows-Medien-App.
+- Das Overlay ist ein Prototyp. In **Einstellungen → Minecraft-Fenster** gibt es zusätzlich eine experimentelle, standardmäßig ausgeschaltete Option, die beim Start des konfigurierten Java-Prozesses dessen Rahmen entfernt und das Fenster auf den aktuellen Monitor vergrößert. Der Originalrahmen und die ursprüngliche Fenstergröße werden beim Spielende oder Beenden des Hubs wiederhergestellt. Das deckt die Taskleiste normalerweise mit dem Spielfenster ab, ersetzt aber keinen Test mit deinem konkreten Modpack und Monitor. Wenn es nicht sauber funktioniert, Option ausgeschaltet lassen.
+
+## Daten und Sicherheit
+
+Bibliothek und Einstellungen liegen ausschließlich lokal unter `%LOCALAPPDATA%\GamingHub\` (`library.json`, `settings.json`). Die Einträge lassen sich sichern, indem du diesen Ordner kopierst. Fehlerhafte Startpfade werden im Hub angezeigt. Prozesse werden weder beendet noch optimiert; es gibt keine Registry-Änderungen und keine Admin-Anforderung.
+
+## Bereits enthalten
+
+- Vollbildoberfläche mit Material-You-Expressive-inspiriertem Standardtheme und drei weiteren Farb-Presets
+- Opt-in-Fensterrahmen-Entfernung und Monitorfüllung für Minecraft Java; mit Wiederherstellung beim Prozessende oder Hub-Schließen
+- Lokale Bibliothek mit Einträgen, Favoriten, Kategorien, Starten per Maus, Tastatur und XInput-Controller
+- EXE-, `.lnk`- und eingeschränkte URI-Starts
+- Discord-/Spotify-Schnellstart und ein schlichtes Medien-Overlay
+- optionale Spielzeitmessung anhand eines explizit angegebenen Prozessnamens
+
+## Noch nicht enthalten
+
+Robust getestete Minecraft-Vollbild-/Taskleisten-Steuerung, Prozess-Optimierung, Steam-/Epic-/CurseForge-Erkennung, Mod- oder Profilverwaltung, Online-APIs, Game-Bar-Widget, detaillierte Hardware/FPS-Statistiken und Installer. Geplante Schritte und offene Risiken stehen in [`docs/ROADMAP.md`](docs/ROADMAP.md).

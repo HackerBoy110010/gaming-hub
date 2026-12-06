@@ -1,0 +1,19 @@
+# .NET / Visual Studio outputs
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Local app data / personal game files
+library.json
+settings.json
+*.rom
+*.iso
+*.rvz
+*.sav
+*.srm
+
+# OS/editor files
+.DS_Store
+Thumbs.db

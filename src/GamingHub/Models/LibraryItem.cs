@@ -1,0 +1,54 @@
+using System.Text.Json.Serialization;
+
+namespace GamingHub.Models;
+
+public sealed class LibraryItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "Neues Spiel";
+    public string Category { get; set; } = "Spiele";
+    // Supported values: Shortcut, Executable, Uri
+    public string LaunchKind { get; set; } = "Shortcut";
+    public string Target { get; set; } = "";
+    public string Arguments { get; set; } = "";
+    public string WorkingDirectory { get; set; } = "";
+    // Optional process name used to track actual play time (e.g. javaw for Minecraft).
+    public string ProcessName { get; set; } = "";
+    public bool IsFavorite { get; set; }
+    public bool IsHidden { get; set; }
+    public long PlaySeconds { get; set; }
+
+    [JsonIgnore]
+    public string Initials
+    {
+        get
+        {
+            var words = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return words.Length switch
+            {
+                0 => "?",
+                1 => words[0].Length > 1 ? words[0][..2].ToUpperInvariant() : words[0].ToUpperInvariant(),
+                _ => string.Concat(words[0][0], words[^1][0]).ToUpperInvariant()
+            };
+        }
+    }
+
+    [JsonIgnore]
+    public string PlaytimeLabel
+    {
+        get
+        {
+            var duration = TimeSpan.FromSeconds(PlaySeconds);
+            return PlaySeconds < 60 ? "Noch nicht gespielt" : $"{(int)duration.TotalHours}:{duration.Minutes:D2} Std. gespielt";
+        }
+    }
+}
+
+public sealed class HubSettings
+{
+    public string Theme { get; set; } = "Material You";
+    // XInput button mask. 0 means no controller shortcut assigned.
+    public uint OverlayButtonMask { get; set; }
+    public bool BorderlessMinecraft { get; set; }
+    public string LibraryFileVersion { get; set; } = "1";
+}

@@ -1,0 +1,57 @@
+using GamingHub.Services;
+
+namespace GamingHub.Views;
+
+public partial class OverlayWindow : Window
+{
+    private readonly Button[] _actions;
+    private int _selectedIndex;
+
+    public OverlayWindow()
+    {
+        InitializeComponent();
+        _actions = [PreviousButton, PlayPauseButton, NextButton, VolumeDownButton, VolumeUpButton, DiscordButton, SpotifyButton];
+        SetSelected();
+    }
+
+    public void ShowOverlay()
+    {
+        if (!IsVisible) Show();
+        Topmost = true;
+        SetSelected();
+    }
+
+    public void MoveSelection(int delta)
+    {
+        _selectedIndex = (_selectedIndex + delta + _actions.Length) % _actions.Length;
+        SetSelected();
+    }
+
+    public void ActivateSelection() => _actions[_selectedIndex].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+    private void SetSelected()
+    {
+        if (_actions is null) return;
+        for (var i = 0; i < _actions.Length; i++)
+        {
+            _actions[i].BorderBrush = i == _selectedIndex ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("OutlineBrush");
+            _actions[i].BorderThickness = i == _selectedIndex ? new Thickness(2) : new Thickness(1);
+        }
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => HideOverlay();
+    public void HideOverlay() => Hide();
+    private void Previous_Click(object sender, RoutedEventArgs e) => MediaKeys.Previous();
+    private void PlayPause_Click(object sender, RoutedEventArgs e) => MediaKeys.PlayPause();
+    private void Next_Click(object sender, RoutedEventArgs e) => MediaKeys.Next();
+    private void VolumeDown_Click(object sender, RoutedEventArgs e) => MediaKeys.VolumeDown();
+    private void VolumeUp_Click(object sender, RoutedEventArgs e) => MediaKeys.VolumeUp();
+    private void Spotify_Click(object sender, RoutedEventArgs e) => Open("spotify:");
+    private void Discord_Click(object sender, RoutedEventArgs e) => Open("discord://-/channels/@me");
+
+    private static void Open(string uri)
+    {
+        try { LaunchService.LaunchUri(uri); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Gaming Hub", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+}

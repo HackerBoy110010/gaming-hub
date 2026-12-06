@@ -1,0 +1,85 @@
+using GamingHub.Models;
+using Microsoft.Win32;
+
+namespace GamingHub.Views;
+
+public partial class AddGameWindow : Window
+{
+    public LibraryItem? Result { get; private set; }
+
+    public AddGameWindow()
+    {
+        InitializeComponent();
+        if ((CategoryBox.SelectedItem as ComboBoxItem)?.Content?.ToString() == "Minecraft") ProcessNameBox.Text = "javaw";
+        NameBox.Focus();
+    }
+
+    private void CategoryBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ProcessNameBox is null || CategoryBox.SelectedItem is not ComboBoxItem item) return;
+        if (item.Content?.ToString() == "Minecraft" && string.IsNullOrWhiteSpace(ProcessNameBox.Text))
+            ProcessNameBox.Text = "javaw";
+    }
+
+    private void KindBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (TargetBox is null || KindBox.SelectedItem is not ComboBoxItem item) return;
+        var kind = item.Tag?.ToString() ?? "Shortcut";
+        BrowseButton.IsEnabled = kind != "Uri";
+        TargetHint.Text = kind switch
+        {
+            "Shortcut" => "Wähle die von Modrinth erzeugte Verknüpfung (.lnk) für dein Minecraft-Profil.",
+            "Executable" => "Direkte EXE-Datei. Umgebungsvariablen wie %LOCALAPPDATA% werden unterstützt.",
+            _ => "Zum Beispiel spotify: oder discord:. App-Link muss auf diesem PC registriert sein."
+        };
+    }
+
+    private void Browse_Click(object sender, RoutedEventArgs e)
+    {
+        var kind = (KindBox.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+        var dialog = new OpenFileDialog
+        {
+            Title = "Startdatei auswählen",
+            Filter = kind == "Shortcut" ? "Windows-Verknüpfungen (*.lnk)|*.lnk|Alle Dateien (*.*)|*.*" : "Programme (*.exe)|*.exe|Windows-Verknüpfungen (*.lnk)|*.lnk|Alle Dateien (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        TargetBox.Text = dialog.FileName;
+        if (dialog.FileName.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            KindBox.SelectedIndex = 0;
+            if (string.IsNullOrWhiteSpace(NameBox.Text)) NameBox.Text = Path.GetFileNameWithoutExtension(dialog.FileName);
+        }
+        else
+        {
+            KindBox.SelectedIndex = 1;
+            if (string.IsNullOrWhiteSpace(NameBox.Text)) NameBox.Text = Path.GetFileNameWithoutExtension(dialog.FileName);
+        }
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        var name = NameBox.Text.Trim();
+        var target = TargetBox.Text.Trim();
+        var kind = (KindBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Shortcut";
+        if (name.Length == 0 || target.Length == 0)
+        {
+            MessageBox.Show(this, "Bitte Namen und Startziel ausfüllen.", "Eintrag unvollständig", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var category = (CategoryBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Spiele";
+        Result = new LibraryItem
+        {
+            Name = name,
+            Category = category,
+            LaunchKind = kind,
+            Target = target,
+            Arguments = ArgumentsBox.Text.Trim(),
+            WorkingDirectory = WorkingDirectoryBox.Text.Trim(),
+            ProcessName = ProcessNameBox.Text.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase)
+        };
+        DialogResult = true;
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+}

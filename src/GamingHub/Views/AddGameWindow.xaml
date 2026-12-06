@@ -1,0 +1,49 @@
+<Window x:Class="GamingHub.Views.AddGameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Eintrag hinzufügen" Width="640" Height="760" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI">
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,20">
+      <TextBlock Text="Zur Bibliothek hinzufügen" FontSize="27" FontWeight="SemiBold" />
+      <TextBlock Text="Modrinth-Shortcut, Programm oder Medien-App – alles bleibt auf diesem PC." Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="NAME" Style="{StaticResource LabelStyle}" />
+        <TextBox x:Name="NameBox" />
+        <TextBlock Text="BEREICH" Style="{StaticResource LabelStyle}" />
+        <ComboBox x:Name="CategoryBox" SelectedIndex="0" SelectionChanged="CategoryBox_SelectionChanged">
+          <ComboBoxItem Content="Minecraft"/><ComboBoxItem Content="Spiele"/><ComboBoxItem Content="Emulation"/><ComboBoxItem Content="Apps"/>
+        </ComboBox>
+        <TextBlock Text="STARTART" Style="{StaticResource LabelStyle}" />
+        <ComboBox x:Name="KindBox" SelectionChanged="KindBox_SelectionChanged" SelectedIndex="0">
+          <ComboBoxItem Content="Windows-Verknüpfung (.lnk)" Tag="Shortcut"/>
+          <ComboBoxItem Content="Programm (.exe)" Tag="Executable"/>
+          <ComboBoxItem Content="App-Link (spotify:, discord:, steam:)" Tag="Uri"/>
+        </ComboBox>
+        <TextBlock Text="ZIEL" Style="{StaticResource LabelStyle}" />
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox x:Name="TargetBox" />
+          <Button Grid.Column="1" x:Name="BrowseButton" Content="Durchsuchen …" Click="Browse_Click" Margin="8,0,0,0" Padding="14,8" />
+        </Grid>
+        <TextBlock x:Name="TargetHint" Text="Wähle die von Modrinth erzeugte Verknüpfung für dein Minecraft-Profil." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,4,0,12" TextWrapping="Wrap" />
+        <TextBlock Text="ARGUMENTE (OPTIONAL)" Style="{StaticResource LabelStyle}" />
+        <TextBox x:Name="ArgumentsBox" />
+        <TextBlock Text="ARBEITSORDNER (OPTIONAL)" Style="{StaticResource LabelStyle}" />
+        <TextBox x:Name="WorkingDirectoryBox" />
+        <TextBlock Text="SPIEL-PROZESS FÜR SPIELZEIT (OPTIONAL)" Style="{StaticResource LabelStyle}" />
+        <TextBox x:Name="ProcessNameBox" />
+        <TextBlock Text="Für Modrinth-Minecraft meist javaw. Die Messung beginnt erst, wenn der Prozess erkannt wurde. Leer lassen, wenn du die Sitzung nicht automatisch erfassen möchtest."
+                   Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,4,0,8" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+      <Button Content="Abbrechen" Click="Cancel_Click" Margin="0,0,8,0" />
+      <Button Content="Eintrag speichern" Click="Save_Click" Background="{DynamicResource PrimaryContainerBrush}" BorderBrush="{DynamicResource PrimaryBrush}" />
+    </StackPanel>
+  </Grid>
+</Window>

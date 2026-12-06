@@ -1,0 +1,50 @@
+<Window x:Class="GamingHub.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Einstellungen" Width="660" Height="610" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" KeyDown="Window_KeyDown" Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI">
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,20">
+      <TextBlock Text="Einstellungen" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Text="Einfach im Standard, anpassbar wenn du möchtest." Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="OBERFLÄCHE" Style="{StaticResource LabelStyle}" />
+        <ComboBox x:Name="ThemeBox" SelectedIndex="0">
+          <ComboBoxItem Content="Material You"/><ComboBoxItem Content="OLED"/><ComboBoxItem Content="Nachtblau"/><ComboBoxItem Content="Hell"/>
+        </ComboBox>
+        <TextBlock Text="CONTROLLER" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="Overlay-Kurzbefehl" FontWeight="SemiBold" />
+            <TextBlock x:Name="ChordText" Text="Noch nicht belegt" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12" />
+            <Button x:Name="LearnButton" Content="Belegung lernen" Click="Learn_Click" HorizontalAlignment="Left" />
+            <TextBlock Text="Halte während des Lernens die gewünschte Taste oder Tastenkombination. Die Eingabe wird vom Controller nicht abgefangen und kann Minecraft zusätzlich steuern. Teste die Belegung daher zuerst im Hub oder mit einer im Spiel unbenutzten Eingabe. Die hinteren Firefly-Tasten können laut Hersteller andere Controller-Tasten nachbilden."
+                       TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,12,0,0" />
+          </StackPanel>
+        </Border>
+        <TextBlock Text="MINECRAFT-FENSTER" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+          <StackPanel>
+            <CheckBox x:Name="BorderlessCheck" Content="Minecraft während einer Sitzung randlos auf die Anzeige vergrößern" />
+            <TextBlock Text="Experimentell und standardmäßig aus: Entfernt den Fensterrahmen und füllt den aktuellen Monitor. Der vorherige Fensterrahmen und die Größe werden beim Spielende oder beim Beenden des Hubs wiederhergestellt. Wenn dein Modpack oder Overlay Probleme macht, ausgeschaltet lassen."
+                       TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,8,0,0" />
+          </StackPanel>
+        </Border>
+        <TextBlock Text="MEDIEN-OVERLAY" Style="{StaticResource LabelStyle}" />
+        <TextBlock Text="Ctrl + Alt + Leertaste öffnet den Schnellzugriff. Wiedergabe, nächster/vorheriger Titel und Lautstärke senden Windows-Medientasten an die aktive Medien-App."
+                   TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="2,0,2,12" />
+        <TextBlock Text="DATEN &amp; PRIVATSPHÄRE" Style="{StaticResource LabelStyle}" />
+        <TextBlock x:Name="DataPathText" Text="Einstellungen und Bibliothek bleiben lokal auf diesem PC." TextWrapping="Wrap"
+                   Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="2,0,2,12" />
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+      <Button Content="Abbrechen" Click="Cancel_Click" Margin="0,0,8,0" />
+      <Button Content="Speichern" Click="Save_Click" Background="{DynamicResource PrimaryContainerBrush}" BorderBrush="{DynamicResource PrimaryBrush}" />
+    </StackPanel>
+  </Grid>
+</Window>

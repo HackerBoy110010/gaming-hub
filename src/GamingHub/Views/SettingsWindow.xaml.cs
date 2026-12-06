@@ -1,0 +1,99 @@
+using System.Windows.Threading;
+using GamingHub.Models;
+using GamingHub.Services;
+
+namespace GamingHub.Views;
+
+public partial class SettingsWindow : Window
+{
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(45) };
+    private readonly XInputController _controller = new();
+    private PadButtons _previous;
+    private bool _learning;
+    private uint _pendingMask;
+    private DateTime _firstPressedAt;
+    private DateTime _lastNewButtonAt;
+    public HubSettings Settings { get; }
+
+    public SettingsWindow(HubSettings settings, string dataPath)
+    {
+        InitializeComponent();
+        Settings = new HubSettings { Theme = settings.Theme, OverlayButtonMask = settings.OverlayButtonMask, BorderlessMinecraft = settings.BorderlessMinecraft };
+        BorderlessCheck.IsChecked = Settings.BorderlessMinecraft;
+        ThemeBox.SelectedIndex = Settings.Theme switch { "OLED" => 1, "Nachtblau" => 2, "Hell" => 3, _ => 0 };
+        UpdateChordLabel();
+        DataPathText.Text = $"Lokaler Speicher: {dataPath}\\library.json und settings.json. Kein Konto und keine Telemetrie.";
+        _timer.Tick += Timer_Tick;
+        _timer.Start();
+    }
+
+    private void Learn_Click(object sender, RoutedEventArgs e)
+    {
+        _learning = true;
+        _pendingMask = 0;
+        _firstPressedAt = DateTime.MinValue;
+        LearnButton.Content = "Jetzt Taste(n) drücken …";
+        ChordText.Text = "Warte auf deine Controller-Eingabe. Esc bricht das Lernen ab.";
+    }
+
+    private void Timer_Tick(object? sender, EventArgs e)
+    {
+        var state = _controller.ReadAny();
+        if (!_learning || !state.IsConnected) { _previous = state.Buttons; return; }
+        var newlyPressed = state.Buttons & ~_previous;
+        _previous = state.Buttons;
+        if (newlyPressed != PadButtons.None)
+        {
+            if (_firstPressedAt == DateTime.MinValue) _firstPressedAt = DateTime.Now;
+            if ((DateTime.Now - _firstPressedAt).TotalMilliseconds <= 450)
+            {
+                _pendingMask |= (uint)newlyPressed;
+                _lastNewButtonAt = DateTime.Now;
+            }
+        }
+        if (_pendingMask != 0 && (state.Buttons == PadButtons.None || (DateTime.Now - _lastNewButtonAt).TotalMilliseconds > 450))
+        {
+            Settings.OverlayButtonMask = _pendingMask;
+            _learning = false;
+            LearnButton.Content = "Belegung lernen";
+            UpdateChordLabel();
+        }
+    }
+
+    private void UpdateChordLabel()
+    {
+        ChordText.Text = Settings.OverlayButtonMask == 0 ? "Noch nicht belegt" : XInputController.FormatButtons((PadButtons)Settings.OverlayButtonMask);
+    }
+
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _learning)
+        {
+            _learning = false;
+            _pendingMask = 0;
+            LearnButton.Content = "Belegung lernen";
+            UpdateChordLabel();
+            e.Handled = true;
+        }
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        Settings.Theme = (ThemeBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Material You";
+        Settings.BorderlessMinecraft = BorderlessCheck.IsChecked == true;
+        _timer.Stop();
+        DialogResult = true;
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        _timer.Stop();
+        DialogResult = false;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _timer.Stop();
+        base.OnClosed(e);
+    }
+}
