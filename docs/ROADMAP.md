@@ -4,7 +4,9 @@
 
 - Vollbild-WPF-Hub, lokale Bibliothek, Favoriten und mehrere Farb-Presets.
 - Programme, Windows-Verknüpfungen (für Modrinth-Instanzen) und bekannte App-URIs starten.
-- XInput-Navigation, Lernfunktion für eine Overlay-Tastenkombination, Spotify/Discord-Schnellstart.
+- XInput-/DirectInput-Navigation, sichtbare Eingabe-Diagnose, Lernfunktion für eine Overlay-Tastenkombination, Spotify/Discord-Schnellstart.
+- Controller-Kurzbefehl B + Steuerkreuz hoch/runter für 100–180 % Hub-Größe.
+- Optionale Minecraft-Java-GUI-Skalierung über die explizit gewählte Modrinth-Instanz-options.txt; andere Spiele sind nicht universell skalierbar.
 - Mediensteuerung über Windows-Medientasten.
 - Optionale Spielzeit anhand eines konfigurierten Prozessnamens (Minecraft Java meist `javaw`).
 

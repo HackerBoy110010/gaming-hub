@@ -39,6 +39,14 @@
         <TextBox x:Name="ProcessNameBox" />
         <TextBlock Text="Für Modrinth-Minecraft meist javaw. Die Messung beginnt erst, wenn der Prozess erkannt wurde. Leer lassen, wenn du die Sitzung nicht automatisch erfassen möchtest."
                    Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,4,0,8" TextWrapping="Wrap" />
+        <TextBlock Text="MINECRAFT-OPTIONEN (OPTIONAL)" Style="{StaticResource LabelStyle}" />
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox x:Name="OptionsFileBox" IsEnabled="False" />
+          <Button Grid.Column="1" x:Name="OptionsBrowseButton" Content="options.txt wählen …" Click="OptionsBrowse_Click" Margin="8,0,0,0" Padding="14,8" />
+        </Grid>
+        <TextBlock Text="Wähle die options.txt dieses Modrinth-Profils, um später die Minecraft-GUI-Größe zentral in den Einstellungen zu ändern. Vor der ersten Änderung legt der Hub eine Sicherung daneben an."
+                   Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,4,0,8" TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">

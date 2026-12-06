@@ -11,14 +11,17 @@ public partial class AddGameWindow : Window
     {
         InitializeComponent();
         if ((CategoryBox.SelectedItem as ComboBoxItem)?.Content?.ToString() == "Minecraft") ProcessNameBox.Text = "javaw";
+        CategoryBox_SelectionChanged(CategoryBox, null!);
         NameBox.Focus();
     }
 
     private void CategoryBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ProcessNameBox is null || CategoryBox.SelectedItem is not ComboBoxItem item) return;
-        if (item.Content?.ToString() == "Minecraft" && string.IsNullOrWhiteSpace(ProcessNameBox.Text))
-            ProcessNameBox.Text = "javaw";
+        var isMinecraft = item.Content?.ToString() == "Minecraft";
+        if (isMinecraft && string.IsNullOrWhiteSpace(ProcessNameBox.Text)) ProcessNameBox.Text = "javaw";
+        if (OptionsFileBox is not null) OptionsFileBox.IsEnabled = isMinecraft;
+        if (OptionsBrowseButton is not null) OptionsBrowseButton.IsEnabled = isMinecraft;
     }
 
     private void KindBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -57,6 +60,18 @@ public partial class AddGameWindow : Window
         }
     }
 
+    private void OptionsBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Minecraft options.txt der Modrinth-Instanz auswählen",
+            Filter = "Minecraft-Optionen (options.txt)|options.txt|Textdateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*",
+            FileName = "options.txt",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) == true) OptionsFileBox.Text = dialog.FileName;
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         var name = NameBox.Text.Trim();
@@ -76,7 +91,8 @@ public partial class AddGameWindow : Window
             Target = target,
             Arguments = ArgumentsBox.Text.Trim(),
             WorkingDirectory = WorkingDirectoryBox.Text.Trim(),
-            ProcessName = ProcessNameBox.Text.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase)
+            ProcessName = ProcessNameBox.Text.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase),
+            GameOptionsFile = OptionsFileBox.Text.Trim()
         };
         DialogResult = true;
     }

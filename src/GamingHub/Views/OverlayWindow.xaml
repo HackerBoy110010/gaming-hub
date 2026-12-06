@@ -6,7 +6,7 @@
         Background="Transparent" AllowsTransparency="True"
         WindowStartupLocation="CenterScreen" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
+  <Border x:Name="OverlayContent" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
           CornerRadius="28" Padding="24" Margin="4">
     <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

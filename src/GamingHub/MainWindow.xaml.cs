@@ -9,9 +9,11 @@ public partial class MainWindow : Window
 {
     private readonly LibraryStore _store = new();
     private readonly LaunchService _launcher = new();
+    private readonly MinecraftOptionsService _minecraftOptions = new();
     private readonly GamepadService _controller = new();
     private readonly List<LibraryItem> _items;
     private readonly List<Button> _cards = [];
+    private static readonly double[] UiScaleSteps = [1.0, 1.2, 1.4, 1.6, 1.8];
     private readonly DispatcherTimer _inputTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
     private readonly SessionTracker _sessions;
     private readonly BorderlessWindowManager _windowMode;
@@ -22,6 +24,8 @@ public partial class MainWindow : Window
     private short _previousLeftX;
     private short _previousLeftY;
     private bool _overlayChordDown;
+    private bool _scaleUpChordDown;
+    private bool _scaleDownChordDown;
     private bool _dialogOpen;
     private int _selectedIndex;
     private string _category = "Alle";
@@ -45,6 +49,7 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        ApplyUiScaleLayout();
         _controller.Initialize(new System.Windows.Interop.WindowInteropHelper(this).Handle);
         _hotKey = new HotKeyService(this, ToggleOverlay);
         if (_items.Count == 0)
@@ -190,6 +195,7 @@ public partial class MainWindow : Window
     {
         try
         {
+            var gameScaleStatus = _minecraftOptions.ApplyGuiScale(item, _settings.MinecraftGuiScale);
             var process = _launcher.Launch(item);
             if (!item.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase))
             {
@@ -199,6 +205,7 @@ public partial class MainWindow : Window
             }
             else
                 SetStatus($"{item.Name} gestartet.");
+            if (!string.IsNullOrWhiteSpace(gameScaleStatus)) SetStatus(gameScaleStatus);
         }
         catch (Exception ex)
         {
@@ -241,10 +248,39 @@ public partial class MainWindow : Window
                 _settings = dialog.Settings;
                 _store.SaveSettings(_settings);
                 ApplyTheme(_settings.Theme);
+                ApplyUiScaleLayout();
+                _overlay?.SetUiScale(_settings.UiScale);
                 SetStatus("Einstellungen gespeichert.");
             }
         }
         finally { _dialogOpen = false; }
+    }
+
+    private void ScaleViewbox_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyUiScaleLayout();
+
+    private void ApplyUiScaleLayout()
+    {
+        if (ScaleViewbox.ActualWidth <= 0 || ScaleViewbox.ActualHeight <= 0) return;
+        var scale = Math.Clamp(_settings.UiScale, UiScaleSteps[0], UiScaleSteps[^1]);
+        RootLayout.Width = ScaleViewbox.ActualWidth / scale;
+        RootLayout.Height = ScaleViewbox.ActualHeight / scale;
+        _overlay?.SetUiScale(scale);
+    }
+
+    private void ScaleUp_Click(object sender, RoutedEventArgs e) => ChangeUiScale(1);
+    private void ScaleDown_Click(object sender, RoutedEventArgs e) => ChangeUiScale(-1);
+
+    private void ChangeUiScale(int direction)
+    {
+        var current = Array.IndexOf(UiScaleSteps, _settings.UiScale);
+        if (current < 0) current = Array.IndexOf(UiScaleSteps, UiScaleSteps.OrderBy(x => Math.Abs(x - _settings.UiScale)).First());
+        var next = Math.Clamp(current + direction, 0, UiScaleSteps.Length - 1);
+        if (next == current) return;
+        _settings.UiScale = UiScaleSteps[next];
+        _store.SaveSettings(_settings);
+        ApplyUiScaleLayout();
+        _overlay?.SetUiScale(_settings.UiScale);
+        SetStatus($"Hub-Größe: {(int)(_settings.UiScale * 100)} %. Controller: B + Steuerkreuz hoch/runter.");
     }
 
     private void Spotify_Click(object sender, RoutedEventArgs e) => OpenUri("spotify:", "Spotify");
@@ -337,7 +373,22 @@ public partial class MainWindow : Window
             _lastControllerApi = _controller.ActiveApi;
             ControllerStatus.Text = state.IsConnected ? $"Gamepad · {_controller.ActiveApi}" : "Controller wird gesucht · XInput + DirectInput";
         }
+        if (!_dialogOpen && state.IsConnected && state.Buttons != _previousButtons)
+            ControllerStatus.Text = state.Buttons == PadButtons.None
+                ? $"Gamepad · {_controller.ActiveApi}"
+                : $"{_controller.ActiveApi} · {GamepadService.FormatButtons(state.Buttons)}";
+
         if (_dialogOpen || !state.IsConnected)
+        {
+            _scaleUpChordDown = false;
+            _scaleDownChordDown = false;
+            _previousButtons = state.Buttons;
+            _previousLeftX = state.LeftX;
+            _previousLeftY = state.LeftY;
+            return;
+        }
+
+        if (HandleScaleChord(state))
         {
             _previousButtons = state.Buttons;
             _previousLeftX = state.LeftX;
@@ -383,6 +434,17 @@ public partial class MainWindow : Window
         _previousButtons = state.Buttons;
         _previousLeftX = state.LeftX;
         _previousLeftY = state.LeftY;
+    }
+
+    private bool HandleScaleChord(PadState state)
+    {
+        var up = state.Buttons.HasFlag(PadButtons.B) && state.Buttons.HasFlag(PadButtons.DpadUp);
+        var down = state.Buttons.HasFlag(PadButtons.B) && state.Buttons.HasFlag(PadButtons.DpadDown);
+        if (up && !_scaleUpChordDown) ChangeUiScale(1);
+        if (down && !_scaleDownChordDown) ChangeUiScale(-1);
+        _scaleUpChordDown = up;
+        _scaleDownChordDown = down;
+        return up || down;
     }
 
     private void HandleOverlayInput(PadState state)

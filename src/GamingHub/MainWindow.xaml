@@ -5,7 +5,8 @@
         WindowState="Maximized" Background="{DynamicResource CanvasBrush}"
         Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI"
         KeyDown="Window_KeyDown" Loaded="Window_Loaded" Closed="Window_Closed">
-  <Grid Margin="28">
+  <Viewbox x:Name="ScaleViewbox" Stretch="Uniform" ClipToBounds="True" SizeChanged="ScaleViewbox_SizeChanged">
+  <Grid x:Name="RootLayout" Margin="28">
     <Grid.RowDefinitions>
       <RowDefinition Height="72" />
       <RowDefinition Height="*" />
@@ -33,6 +34,8 @@
         <Button Content="♫  Spotify" Click="Spotify_Click" Margin="0,0,8,0" Padding="16,11" />
         <Button Content="◉  Discord" Click="Discord_Click" Margin="0,0,8,0" Padding="16,11" />
         <Button Content="▤  Overlay" Click="Overlay_Click" Margin="0,0,8,0" Padding="16,11" />
+        <Button Content="A−" Click="ScaleDown_Click" ToolTip="Oberfläche kleiner" Margin="0,0,6,0" Padding="12,11" />
+        <Button Content="A+" Click="ScaleUp_Click" ToolTip="Oberfläche größer" Margin="0,0,8,0" Padding="12,11" />
         <Button Content="⚙" Click="Settings_Click" ToolTip="Einstellungen" Padding="15,11" Margin="0,0,8,0" />
         <Button Content="⏻" Click="Exit_Click" ToolTip="Hub beenden" Padding="15,11" />
       </StackPanel>
@@ -108,10 +111,11 @@
     </Grid>
 
     <Grid Grid.Row="2" Margin="6,10,6,0">
-      <TextBlock Text="STEUERKREUZ  ·  A STARTEN  ·  Y FAVORIT  ·  L/R KATEGORIE  ·  BELEGTER KURZBEFEHL OVERLAY"
+      <TextBlock Text="A STARTEN  ·  Y FAVORIT  ·  L/R KATEGORIE  ·  B + ↑/↓ GRÖSSE  ·  BELEGTER KURZBEFEHL OVERLAY"
                  FontSize="10" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
       <TextBlock Text="MATERIAL YOU · EXPRESSIVE   /   OFFLINE-FIRST" FontSize="10"
                  Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
     </Grid>
   </Grid>
+  </Viewbox>
 </Window>

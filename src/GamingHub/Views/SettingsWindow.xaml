@@ -26,6 +26,16 @@
                        TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,12,0,0" />
           </StackPanel>
         </Border>
+        <TextBlock Text="MINECRAFT-OBERFLÄCHE" Style="{StaticResource LabelStyle}" />
+        <ComboBox x:Name="MinecraftScaleBox" SelectedIndex="0">
+          <ComboBoxItem Content="Unverändert lassen (Spiel bestimmt die Größe)" Tag="0"/>
+          <ComboBoxItem Content="Klein · Stufe 1" Tag="1"/>
+          <ComboBoxItem Content="Mittel · Stufe 2" Tag="2"/>
+          <ComboBoxItem Content="Groß · Stufe 3" Tag="3"/>
+          <ComboBoxItem Content="Sehr groß · Stufe 4" Tag="4"/>
+        </ComboBox>
+        <TextBlock Text="Wird beim Start auf die ausgewählte options.txt angewendet. Minecraft muss beendet sein, damit das Spiel den neuen Wert beim nächsten Start übernimmt; vorhandene options.txt wird einmalig als .gaminghub.bak gesichert. Nicht-Minecraft-Spiele werden nicht verändert."
+                   TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,6,2,12" />
         <TextBlock Text="MINECRAFT-FENSTER" Style="{StaticResource LabelStyle}" />
         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
           <StackPanel>

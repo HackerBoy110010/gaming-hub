@@ -14,6 +14,8 @@ public sealed class LibraryItem
     public string WorkingDirectory { get; set; } = "";
     // Optional process name used to track actual play time (e.g. javaw for Minecraft).
     public string ProcessName { get; set; } = "";
+    // Optional path to a Minecraft Java instance's options.txt.
+    public string GameOptionsFile { get; set; } = "";
     public bool IsFavorite { get; set; }
     public bool IsHidden { get; set; }
     public long PlaySeconds { get; set; }
@@ -50,5 +52,8 @@ public sealed class HubSettings
     // XInput button mask. 0 means no controller shortcut assigned.
     public uint OverlayButtonMask { get; set; }
     public bool BorderlessMinecraft { get; set; }
+    public double UiScale { get; set; } = 1.4;
+    // Minecraft Java guiScale option: 0 keeps the game's current value; 1..4 are per-instance options.
+    public int MinecraftGuiScale { get; set; }
     public string LibraryFileVersion { get; set; } = "1";
 }

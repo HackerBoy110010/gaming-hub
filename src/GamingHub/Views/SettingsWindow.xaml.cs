@@ -19,8 +19,10 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         _controller = controller;
-        Settings = new HubSettings { Theme = settings.Theme, OverlayButtonMask = settings.OverlayButtonMask, BorderlessMinecraft = settings.BorderlessMinecraft };
+        Settings = new HubSettings { Theme = settings.Theme, OverlayButtonMask = settings.OverlayButtonMask,
+            BorderlessMinecraft = settings.BorderlessMinecraft, UiScale = settings.UiScale, MinecraftGuiScale = settings.MinecraftGuiScale };
         BorderlessCheck.IsChecked = Settings.BorderlessMinecraft;
+        MinecraftScaleBox.SelectedIndex = Math.Clamp(Settings.MinecraftGuiScale, 0, 4);
         ThemeBox.SelectedIndex = Settings.Theme switch { "OLED" => 1, "Nachtblau" => 2, "Hell" => 3, _ => 0 };
         UpdateChordLabel();
         DataPathText.Text = $"Lokaler Speicher: {dataPath}\\library.json und settings.json. Kein Konto und keine Telemetrie.";
@@ -82,6 +84,7 @@ public partial class SettingsWindow : Window
     {
         Settings.Theme = (ThemeBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Material You";
         Settings.BorderlessMinecraft = BorderlessCheck.IsChecked == true;
+        Settings.MinecraftGuiScale = int.TryParse((MinecraftScaleBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out var scale) ? scale : 0;
         _timer.Stop();
         DialogResult = true;
     }

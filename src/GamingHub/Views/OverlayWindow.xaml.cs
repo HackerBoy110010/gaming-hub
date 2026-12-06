@@ -14,6 +14,14 @@ public partial class OverlayWindow : Window
         SetSelected();
     }
 
+    public void SetUiScale(double scale)
+    {
+        scale = Math.Clamp(scale, 1.0, 1.8);
+        Width = 500 * scale;
+        Height = 294 * scale;
+        OverlayContent.LayoutTransform = new ScaleTransform(scale, scale);
+    }
+
     public void ShowOverlay()
     {
         if (!IsVisible) Show();
