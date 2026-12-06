@@ -52,6 +52,8 @@ public partial class MainWindow : Window
         ApplyUiScaleLayout();
         _controller.Initialize(new System.Windows.Interop.WindowInteropHelper(this).Handle);
         _hotKey = new HotKeyService(this, ToggleOverlay);
+        if (_cards.Count > 0) _cards[_selectedIndex].Focus();
+        else AllCategoryButton.Focus();
         if (_items.Count == 0)
             SetStatus("Willkommen. Füge eine von Modrinth erstellte Minecraft-Verknüpfung hinzu, um zu starten.");
     }
@@ -425,15 +427,43 @@ public partial class MainWindow : Window
                     DirectionPressed(state.LeftX, _previousLeftX, -16000) || (state.Buttons.HasFlag(PadButtons.DpadLeft) && !_previousButtons.HasFlag(PadButtons.DpadLeft)) ? -1 : 0;
         var moveY = DirectionPressed(state.LeftY, _previousLeftY, 16000) || (state.Buttons.HasFlag(PadButtons.DpadUp) && !_previousButtons.HasFlag(PadButtons.DpadUp)) ? -1 :
                     DirectionPressed(state.LeftY, _previousLeftY, -16000) || (state.Buttons.HasFlag(PadButtons.DpadDown) && !_previousButtons.HasFlag(PadButtons.DpadDown)) ? 1 : 0;
-        if (moveX != 0) MoveCard(moveX);
-        if (moveY != 0) MoveCard(moveY * 3);
-        if (pressed.HasFlag(PadButtons.A) && _cards.Count > 0) LaunchItem((LibraryItem)_cards[_selectedIndex].Tag);
+        if (moveX != 0) MoveControllerFocus(moveX < 0 ? FocusNavigationDirection.Left : FocusNavigationDirection.Right, moveX);
+        if (moveY != 0) MoveControllerFocus(moveY < 0 ? FocusNavigationDirection.Up : FocusNavigationDirection.Down, moveY * 3);
+        if (pressed.HasFlag(PadButtons.A)) ActivateControllerFocus();
         if (pressed.HasFlag(PadButtons.Y)) ToggleFavoriteSelected();
         if (pressed.HasFlag(PadButtons.B) && _category != "Alle") { _category = "Alle"; RenderLibrary(); }
 
         _previousButtons = state.Buttons;
         _previousLeftX = state.LeftX;
         _previousLeftY = state.LeftY;
+    }
+
+    private void MoveControllerFocus(FocusNavigationDirection direction, int cardFallback)
+    {
+        if (Keyboard.FocusedElement is UIElement focused)
+        {
+            if (focused.MoveFocus(new TraversalRequest(direction))) return;
+            if (focused is Button { Tag: LibraryItem } && _cards.Count > 0)
+            {
+                MoveCard(cardFallback);
+                return;
+            }
+        }
+        else
+        {
+            UIElement target = _cards.Count > 0 ? _cards[_selectedIndex] : AllCategoryButton;
+            target.Focus();
+        }
+    }
+
+    private void ActivateControllerFocus()
+    {
+        if (Keyboard.FocusedElement is Button button && button.IsEnabled)
+        {
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            return;
+        }
+        if (_cards.Count > 0) LaunchItem((LibraryItem)_cards[_selectedIndex].Tag);
     }
 
     private bool HandleScaleChord(PadState state)

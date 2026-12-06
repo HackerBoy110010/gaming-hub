@@ -31,7 +31,7 @@
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button Content="♫  Spotify" Click="Spotify_Click" Margin="0,0,8,0" Padding="16,11" />
+        <Button x:Name="SpotifyButton" Content="♫  Spotify" Click="Spotify_Click" Margin="0,0,8,0" Padding="16,11" />
         <Button Content="◉  Discord" Click="Discord_Click" Margin="0,0,8,0" Padding="16,11" />
         <Button Content="▤  Overlay" Click="Overlay_Click" Margin="0,0,8,0" Padding="16,11" />
         <Button Content="A−" Click="ScaleDown_Click" ToolTip="Oberfläche kleiner" Margin="0,0,6,0" Padding="12,11" />
@@ -51,7 +51,7 @@
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="BIBLIOTHEK" Foreground="{DynamicResource MutedBrush}" FontSize="10"
                        FontWeight="Bold" Margin="12,12,0,12" />
-            <Button Tag="Alle" Content="⌂    Alle Spiele" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
+            <Button x:Name="AllCategoryButton" Tag="Alle" Content="⌂    Alle Spiele" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
             <Button Tag="Favoriten" Content="☆    Favoriten" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
             <Button Tag="Minecraft" Content="▧    Minecraft" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
             <Button Tag="Apps" Content="◉    Apps" Click="Category_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7" />
