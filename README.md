@@ -36,7 +36,15 @@ Für ein späteres Update: Gaming Hub normal schließen, ein neues Paket herunte
 
 Der Hub startet die Verknüpfung; er liest keine privaten Launcher-Datenbanken aus. Modrinth bleibt zunächst geöffnet. Der Hub beendet keine Prozesse automatisch.
 
-Für Programme kannst du EXE-Pfad, optionale Argumente und Arbeitsordner erfassen. Umgebungsvariablen wie `%LOCALAPPDATA%` werden erweitert. Für Apps sind `spotify:`, `discord:` und `steam:` als App-Links zugelassen. Das Starten funktioniert nur, wenn Windows dafür einen passenden Handler beziehungsweise eine installierte App hat.
+## Steam- und Epic-Spiele hinzufügen
+
+- **Steam-Launcher:** Im Hub unter **Spiel hinzufügen** als Startart **App-Link** und `steam://open/main` eintragen.
+- **Steam-Spiel:** Die Steam-App-ID verwenden, z. B. `steam://rungameid/APP-ID`. Alternativ in Steam beim Spiel **Verwalten → Desktop-Verknüpfung hinzufügen** und diese `.lnk` im Hub als Windows-Verknüpfung auswählen.
+- **Epic-Spiel:** In der Epic-Bibliothek beim Spiel das Menü öffnen und **Verknüpfung erstellen** wählen. Danach im Hub die erzeugte `.lnk` als Windows-Verknüpfung hinzufügen. Für den Epic-Launcher selbst kannst du seine `EpicGamesLauncher.exe` auswählen oder einen bei dir registrierten Epic-App-Link verwenden.
+
+Der Hub unterstützt App-Links für Steam (`steam:`) und Epic (`com.epicgames.launcher:`). Er importiert keine Bibliotheken oder Anmeldedaten und verändert keine installierten Spiele.
+
+Für Programme kannst du EXE-Pfad, optionale Argumente und Arbeitsordner erfassen. Umgebungsvariablen wie `%LOCALAPPDATA%` werden erweitert. Für Apps sind `spotify:`, `discord:`, `steam:` und Epic-Links (`com.epicgames.launcher:`) als App-Links zugelassen. Das Starten funktioniert nur, wenn Windows dafür einen passenden Handler beziehungsweise eine installierte App hat.
 
 ## Controller und Overlay
 

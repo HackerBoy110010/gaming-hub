@@ -22,7 +22,7 @@
         <ComboBox x:Name="KindBox" SelectionChanged="KindBox_SelectionChanged" SelectedIndex="0">
           <ComboBoxItem Content="Windows-Verknüpfung (.lnk)" Tag="Shortcut"/>
           <ComboBoxItem Content="Programm (.exe)" Tag="Executable"/>
-          <ComboBoxItem Content="App-Link (spotify:, discord:, steam:)" Tag="Uri"/>
+          <ComboBoxItem Content="App-Link (Spotify, Discord, Steam, Epic)" Tag="Uri"/>
         </ComboBox>
         <TextBlock Text="ZIEL" Style="{StaticResource LabelStyle}" />
         <Grid>

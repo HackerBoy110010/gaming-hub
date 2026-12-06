@@ -7,7 +7,7 @@ namespace GamingHub.Services;
 public sealed class LaunchService
 {
     private static readonly HashSet<string> AllowedUriSchemes = new(StringComparer.OrdinalIgnoreCase)
-    { "spotify", "discord", "steam", "https", "http", "modrinth" };
+    { "spotify", "discord", "steam", "com.epicgames.launcher", "https", "http", "modrinth" };
 
     public Process? Launch(LibraryItem item)
     {
@@ -17,7 +17,7 @@ public sealed class LaunchService
         if (item.LaunchKind.Equals("Uri", StringComparison.OrdinalIgnoreCase))
         {
             if (!Uri.TryCreate(target, UriKind.Absolute, out var uri) || !AllowedUriSchemes.Contains(uri.Scheme))
-                throw new InvalidOperationException("Der URI-Typ ist nicht freigegeben. Unterstützt: Spotify, Discord, Steam, Modrinth oder https.");
+                throw new InvalidOperationException("Der URI-Typ ist nicht freigegeben. Unterstützt: Spotify, Discord, Steam, Epic Games, Modrinth oder https.");
             return Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
 

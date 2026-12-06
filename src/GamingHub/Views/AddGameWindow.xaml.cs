@@ -33,7 +33,7 @@ public partial class AddGameWindow : Window
         {
             "Shortcut" => "Wähle die von Modrinth erzeugte Verknüpfung (.lnk) für dein Minecraft-Profil.",
             "Executable" => "Direkte EXE-Datei. Umgebungsvariablen wie %LOCALAPPDATA% werden unterstützt.",
-            _ => "Zum Beispiel spotify: oder discord:. App-Link muss auf diesem PC registriert sein."
+            _ => "Steam: steam://open/main oder steam://rungameid/APP-ID. Epic: com.epicgames.launcher://apps/… (für Spiele meist den Desktop-Shortcut als .lnk wählen). Der App-Link muss auf diesem PC registriert sein."
         };
     }
 
