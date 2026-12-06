@@ -21,6 +21,12 @@ Ein eigenständiges Windows-x64-Paket lässt sich auf Windows mit dem .NET 10 SD
 dotnet publish .\src\GamingHub\GamingHub.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
+### Installieren und später aktualisieren
+
+Das CI-Paket enthält `Install-GamingHub.cmd`. Entpacke das Paket in einen temporären Ordner und starte diese Datei. Beim ersten Lauf kannst du den Installationsordner wählen; standardmäßig ist es `%LOCALAPPDATA%\Programs\GamingHub`. Der Installer legt eine Gaming-Hub-Verknüpfung im Startmenü an.
+
+Für ein späteres Update: Gaming Hub normal schließen, ein neues Paket herunterladen und entpacken, dann `Install-GamingHub.cmd` erneut starten und **denselben Installationsordner** angeben. Der Installer ersetzt nur die Programmdateien, beendet keine laufenden Apps und sichert die lokalen Hub-Daten vor dem Update nach `%LOCALAPPDATA%\GamingHub-Backups\`. Bibliothek und Einstellungen selbst liegen getrennt von der App unter `%LOCALAPPDATA%\GamingHub\` und werden bei Updates nicht überschrieben. Minecraft-Instanzen und andere Spiele werden nicht verändert.
+
 ## Minecraft aus Modrinth eintragen
 
 1. In der Modrinth-App bei deiner Minecraft-Instanz **Verknüpfung erstellen** auswählen.

@@ -12,12 +12,24 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Validate installer script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'tools/Install-GamingHub.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; throw 'Installer script syntax validation failed.' }
       - name: Publish portable Windows app
         run: dotnet publish .\src\GamingHub\GamingHub.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -o .\publish
-      - name: Upload portable app
+      - name: Add install and update scripts
+        shell: pwsh
+        run: |
+          Copy-Item .\tools\Install-GamingHub.ps1 .\publish\Install-GamingHub.ps1
+          Copy-Item .\tools\Install-GamingHub.cmd .\publish\Install-GamingHub.cmd
+      - name: Upload installable Windows package
         uses: actions/upload-artifact@v4
         with:
           name: GamingHub-win-x64
           path: .\publish\
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
