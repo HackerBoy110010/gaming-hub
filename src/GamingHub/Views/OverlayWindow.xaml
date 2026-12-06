@@ -1,37 +1,37 @@
 <Window x:Class="GamingHub.Views.OverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Gaming Hub Overlay" Width="500" Height="294" WindowStyle="None"
+        Title="Gaming Hub Overlay" Width="420" Height="510" WindowStyle="None"
         ResizeMode="NoResize" ShowActivated="False" Topmost="True"
         Background="Transparent" AllowsTransparency="True"
-        WindowStartupLocation="CenterScreen" Foreground="{DynamicResource TextBrush}"
+        WindowStartupLocation="Manual" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
-  <Border x:Name="OverlayContent" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
-          CornerRadius="28" Padding="24" Margin="4">
+  <Border x:Name="OverlayContent" Background="#D5191D28" BorderBrush="#99FFFFFF" BorderThickness="1"
+          CornerRadius="30" Padding="24" Margin="4">
+    <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="34" ShadowDepth="0" Opacity="0.48" /></Border.Effect>
     <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Grid>
+      <Grid Margin="2,2,2,16">
         <StackPanel>
-          <TextBlock Text="GAMING HUB · OVERLAY" Foreground="{DynamicResource PrimaryBrush}" FontSize="10" FontWeight="Bold" />
-          <TextBlock Text="Schnellzugriff" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0" />
+          <TextBlock Text="GAMING HUB  /  QUICK PANEL" Foreground="{DynamicResource PrimaryBrush}" FontSize="10" FontWeight="Bold" />
+          <TextBlock Text="Schnellzugriff" FontSize="27" FontWeight="SemiBold" Margin="0,4,0,0" />
+          <TextBlock Text="Mediensteuerung · Discord · Spotify" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
         </StackPanel>
         <Button Content="✕" Click="Close_Click" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="12,7" />
       </Grid>
-      <UniformGrid Grid.Row="1" Columns="5" Margin="0,16,0,14">
-        <Button x:Name="PreviousButton" Content="◀|" ToolTip="Vorheriger Titel" Click="Previous_Click" Margin="3" Padding="7" />
-        <Button x:Name="PlayPauseButton" Content="▶Ⅱ" ToolTip="Wiedergabe / Pause" Click="PlayPause_Click" Margin="3" Padding="7" />
-        <Button x:Name="NextButton" Content="|▶" ToolTip="Nächster Titel" Click="Next_Click" Margin="3" Padding="7" />
-        <Button x:Name="VolumeDownButton" Content="−" ToolTip="Leiser" Click="VolumeDown_Click" Margin="3" Padding="7" />
-        <Button x:Name="VolumeUpButton" Content="＋" ToolTip="Lauter" Click="VolumeUp_Click" Margin="3" Padding="7" />
+      <UniformGrid Grid.Row="1" Columns="2" Margin="0,6,0,16">
+        <Button x:Name="PreviousButton" Content="◀|  Zurück" ToolTip="Vorheriger Titel" Click="Previous_Click" Margin="5" Padding="14,17" />
+        <Button x:Name="PlayPauseButton" Content="▶Ⅱ  Play / Pause" ToolTip="Wiedergabe / Pause" Click="PlayPause_Click" Margin="5" Padding="14,17" />
+        <Button x:Name="NextButton" Content="|▶  Weiter" ToolTip="Nächster Titel" Click="Next_Click" Margin="5" Padding="14,17" />
+        <Button x:Name="VolumeDownButton" Content="−  Leiser" ToolTip="Leiser" Click="VolumeDown_Click" Margin="5" Padding="14,17" />
+        <Button x:Name="VolumeUpButton" Content="＋  Lauter" ToolTip="Lauter" Click="VolumeUp_Click" Margin="5" Padding="14,17" />
+        <Button x:Name="DiscordButton" Content="◉  Discord" Click="Discord_Click" Margin="5" Padding="14,17" Background="#B38C9EFF" Foreground="#171821" />
+        <Button x:Name="SpotifyButton" Content="♫  Spotify" Click="Spotify_Click" Margin="5" Padding="14,17" Background="#B38C9EFF" Foreground="#171821" />
       </UniformGrid>
-      <Grid Grid.Row="2">
+      <Border Grid.Row="2" Background="#55FFFFFF" CornerRadius="15" Padding="12,10">
         <TextBlock Text="CTRL + ALT + SPACE  ·  Controller-Kurzbefehl konfigurierbar" FontSize="11"
-                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button x:Name="DiscordButton" Content="Discord" Click="Discord_Click" Padding="12,7" Margin="0,0,6,0" />
-          <Button x:Name="SpotifyButton" Content="Spotify" Click="Spotify_Click" Padding="12,7" />
-        </StackPanel>
-      </Grid>
+                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+      </Border>
     </Grid>
   </Border>
 </Window>

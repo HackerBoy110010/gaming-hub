@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using GamingHub.Models;
@@ -34,6 +35,7 @@ public partial class MainWindow : Window
     private string _category = "Alle";
     private bool _lastPadConnected;
     private string _lastControllerApi = "";
+    private DateTime _clockRefreshAt;
 
     public MainWindow()
     {
@@ -53,6 +55,7 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        UpdateClock();
         ApplyUiScaleLayout();
         _controller.Initialize(new System.Windows.Interop.WindowInteropHelper(this).Handle);
         _hotKey = new HotKeyService(this, ToggleOverlay);
@@ -96,31 +99,32 @@ public partial class MainWindow : Window
             _ => true
         }).OrderByDescending(x => x.IsFavorite).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
-        PageTitle.Text = _category switch
+        _selectedIndex = Math.Clamp(_selectedIndex, 0, Math.Max(0, filtered.Count - 1));
+        foreach (var tab in CategoryPanel.Children.OfType<Button>())
         {
-            "Favoriten" => "Deine Favoriten",
-            "Minecraft" => "Minecraft",
-            "Steam" => "Steam",
-            "Epic Games" => "Epic Games",
-            "Apps" => "Apps & Medien",
-            _ => "Deine Spiele"
-        };
-        PageSubtitle.Text = filtered.Count == 0
-            ? "Hier ist noch Platz für deine Spiele und Launcher."
-            : $"{filtered.Count} Eintrag{(filtered.Count == 1 ? "" : "e")} · lokal auf diesem PC · Rechtsklick auf eine Karte für Coveroptionen";
-
+            var active = string.Equals(tab.Tag?.ToString(), _category, StringComparison.OrdinalIgnoreCase);
+            tab.Background = active ? new SolidColorBrush(Color.FromArgb(224, 245, 242, 255)) : new SolidColorBrush(Color.FromArgb(115, 26, 29, 40));
+            tab.Foreground = active ? new SolidColorBrush(Color.FromRgb(25, 25, 34)) : (Brush)FindResource("TextBrush");
+            tab.BorderBrush = active ? (Brush)FindResource("PrimaryBrush") : new SolidColorBrush(Color.FromArgb(70, 255, 255, 255));
+        }
+        PageSubtitle.Text = $"{_category.ToUpperInvariant()}  ·  {filtered.Count} SPIEL{(filtered.Count == 1 ? "" : "E")}  ·  LOKAL AUF DIESEM PC";
         if (filtered.Count == 0)
         {
+            PageTitle.Text = "Dein nächstes Abenteuer wartet";
+            SelectedMetaText.Text = "Füge ein Spiel hinzu und wähle ein eigenes Coverbild.";
+            LaunchSelectedButton.IsEnabled = false;
+            BackdropImage.Source = null;
             var empty = new Border
             {
-                Width = 530, Height = 220, Margin = new Thickness(10), Padding = new Thickness(24),
-                CornerRadius = new CornerRadius(24), Background = (Brush)FindResource("SurfaceRaisedBrush")
+                Width = 430, Height = 250, Margin = new Thickness(22), Padding = new Thickness(28),
+                CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromArgb(210, 22, 25, 35)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), BorderThickness = new Thickness(1)
             };
             var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            panel.Children.Add(new TextBlock { Text = "Dein nächstes Spiel kommt hierher", FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextBrush") });
-            panel.Children.Add(new TextBlock { Text = "Füge eine Modrinth-Instanz-Verknüpfung (.lnk), ein Spiel oder eine App hinzu.",
-                Margin = new Thickness(0, 8, 0, 16), TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("MutedBrush") });
-            var add = new Button { Content = "+  Eintrag hinzufügen", HorizontalAlignment = HorizontalAlignment.Left };
+            panel.Children.Add(new TextBlock { Text = "Hier beginnt dein nächster Spielabend", FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextBrush") });
+            panel.Children.Add(new TextBlock { Text = "Füge ein Spiel hinzu. Cover bleiben lokal und lassen sich jederzeit ändern.",
+                Margin = new Thickness(0, 8, 0, 18), TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("MutedBrush") });
+            var add = new Button { Content = "+  Spiel hinzufügen", HorizontalAlignment = HorizontalAlignment.Left };
             add.Click += AddGame_Click;
             panel.Children.Add(add);
             empty.Child = panel;
@@ -128,13 +132,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        LaunchSelectedButton.IsEnabled = true;
         foreach (var item in filtered)
         {
             var card = CreateCard(item);
             _cards.Add(card);
             LibraryGrid.Children.Add(card);
         }
-        _selectedIndex = Math.Clamp(_selectedIndex, 0, Math.Max(0, _cards.Count - 1));
         SetCardFocus();
     }
 
@@ -142,12 +146,12 @@ public partial class MainWindow : Window
     {
         var button = new Button
         {
-            Width = 270, Height = 258, Margin = new Thickness(10), Padding = new Thickness(0),
+            Width = 292, Height = 280, Margin = new Thickness(12, 10, 12, 10), Padding = new Thickness(0),
             Background = (Brush)FindResource("SurfaceRaisedBrush"), BorderBrush = (Brush)FindResource("OutlineBrush"),
             BorderThickness = new Thickness(1), Tag = item, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch, Focusable = true, ToolTip = $"{item.Name} · {item.PlaytimeLabel} · A zum Starten"
         };
-        var frame = new Border { CornerRadius = new CornerRadius(22), Background = (Brush)FindResource("SurfaceRaisedBrush"), ClipToBounds = true };
+        var frame = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromArgb(220, 23, 25, 35)), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), BorderThickness = new Thickness(1), ClipToBounds = true };
         var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -188,9 +192,13 @@ public partial class MainWindow : Window
         Grid.SetRow(detail, 1); layout.Children.Add(detail);
         frame.Child = layout; button.Content = frame;
         var menu = new ContextMenu();
-        var artworkCommand = new MenuItem { Header = "Coverbild auswählen …", Tag = item };
+        var artworkCommand = new MenuItem { Header = string.IsNullOrWhiteSpace(item.ArtworkPath) ? "Eigenes Cover hinzufügen …" : "Coverbild ändern …", Tag = item };
         artworkCommand.Click += ChangeArtwork_Click;
         menu.Items.Add(artworkCommand);
+        menu.Items.Add(new Separator());
+        var removeCommand = new MenuItem { Header = "Aus Bibliothek entfernen …", Tag = item };
+        removeCommand.Click += RemoveGame_Click;
+        menu.Items.Add(removeCommand);
         button.ContextMenu = menu;
         button.Click += LaunchCard_Click;
         button.PreviewMouseLeftButtonDown += (_, _) => { _selectedIndex = _cards.IndexOf(button); SetCardFocus(); };
@@ -227,8 +235,9 @@ public partial class MainWindow : Window
                 throw new InvalidDataException("Bitte ein JPG-, PNG- oder BMP-Bild auswählen.");
             var folder = Path.Combine(_store.DataFolder, "Artwork");
             Directory.CreateDirectory(folder);
-            item.ArtworkPath = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
-            File.Copy(dialog.FileName, item.ArtworkPath);
+            var destination = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
+            File.Copy(dialog.FileName, destination);
+            item.ArtworkPath = destination;
             _store.SaveLibrary(_items);
             RenderLibrary();
             SetStatus($"Coverbild für {item.Name} lokal gespeichert.");
@@ -240,9 +249,95 @@ public partial class MainWindow : Window
     {
         for (var i = 0; i < _cards.Count; i++)
         {
-            _cards[i].BorderBrush = i == _selectedIndex ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("OutlineBrush");
-            _cards[i].BorderThickness = i == _selectedIndex ? new Thickness(2) : new Thickness(1);
+            var selected = i == _selectedIndex;
+            _cards[i].BorderBrush = selected ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("OutlineBrush");
+            _cards[i].BorderThickness = selected ? new Thickness(3) : new Thickness(1);
+            _cards[i].Opacity = selected ? 1 : 0.78;
+            _cards[i].RenderTransformOrigin = new Point(0.5, 0.5);
+            var scaleTransform = new ScaleTransform(0.83, 0.83);
+            _cards[i].RenderTransform = scaleTransform;
+            var targetScale = selected ? 1.1 : 0.83;
+            scaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(targetScale));
+            scaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(targetScale));
+            _cards[i].Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = (Color)ColorConverter.ConvertFromString("#C9B8FF"), BlurRadius = 28, ShadowDepth = 0, Opacity = 0.58
+            } : null;
+            Panel.SetZIndex(_cards[i], selected ? 2 : 1);
         }
+        if (_cards.Count > 0 && _cards[_selectedIndex].Tag is LibraryItem item)
+        {
+            PageTitle.Text = item.Name;
+            SelectedMetaText.Text = $"{item.Category}   ·   {(item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet")}";
+            UpdateBackdrop(item);
+            var index = _selectedIndex;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (_selectedIndex == index && CarouselScroller.ActualWidth > 0)
+                    CarouselScroller.ScrollToHorizontalOffset(Math.Max(0, index * 320 - CarouselScroller.ActualWidth / 2 + 160));
+            }));
+        }
+    }
+
+    private static System.Windows.Media.Animation.DoubleAnimation CreateScaleAnimation(double scale) =>
+        new(scale, TimeSpan.FromMilliseconds(190))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+        };
+
+    private void UpdateBackdrop(LibraryItem item)
+    {
+        BackdropImage.BeginAnimation(UIElement.OpacityProperty, null);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(item.ArtworkPath) || !File.Exists(item.ArtworkPath))
+            {
+                BackdropImage.Source = null;
+                BackdropImage.Opacity = 0.48;
+                return;
+            }
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 1800;
+            bitmap.UriSource = new Uri(item.ArtworkPath, UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            BackdropImage.Source = bitmap;
+            BackdropImage.Opacity = 0;
+            BackdropImage.BeginAnimation(UIElement.OpacityProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0.48, TimeSpan.FromMilliseconds(360)));
+        }
+        catch { BackdropImage.Source = null; BackdropImage.Opacity = 0.48; }
+    }
+
+    private void LaunchSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cards.Count > 0 && _cards[_selectedIndex].Tag is LibraryItem item) LaunchItem(item);
+    }
+
+    private void RemoveGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: LibraryItem item }) RemoveGame(item);
+    }
+
+    private void RemoveGameSelected()
+    {
+        if (_cards.Count > 0 && _cards[_selectedIndex].Tag is LibraryItem item) RemoveGame(item);
+    }
+
+    private void RemoveGame(LibraryItem item)
+    {
+        var answer = MessageBox.Show(this,
+            $"„{item.Name}“ aus der Gaming-Hub-Bibliothek entfernen? Die Spieldateien bleiben unverändert und ein laufendes Spiel wird nicht beendet.",
+            "Spiel entfernen", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+        _items.Remove(item);
+        _store.SaveLibrary(_items);
+        _selectedIndex = Math.Max(0, _selectedIndex - 1);
+        RenderLibrary();
+        UpdateSummary();
+        SetStatus($"{item.Name} aus der Hub-Bibliothek entfernt. Die App und ihre Dateien wurden nicht beendet oder gelöscht.");
     }
 
     private void LaunchCard_Click(object sender, RoutedEventArgs e)
@@ -462,6 +557,7 @@ public partial class MainWindow : Window
             case Key.Down: MoveCard(GetGridColumns()); e.Handled = true; break;
             case Key.Enter: _cards[_selectedIndex].RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; break;
             case Key.Y: ToggleFavoriteSelected(); e.Handled = true; break;
+            case Key.Delete when Keyboard.FocusedElement is Button { Tag: LibraryItem }: RemoveGameSelected(); e.Handled = true; break;
             case Key.Escape when _category != "Alle": _category = "Alle"; RenderLibrary(); e.Handled = true; break;
         }
     }
@@ -475,12 +571,7 @@ public partial class MainWindow : Window
         RenderLibrary();
     }
 
-    private int GetGridColumns()
-    {
-        var width = LibraryGrid.ActualWidth;
-        if (width <= 0) return 3;
-        return Math.Max(1, (int)(width / 290));
-    }
+    private int GetGridColumns() => 1;
 
     private void MoveCard(int amount)
     {
@@ -501,6 +592,7 @@ public partial class MainWindow : Window
 
     private void InputTimer_Tick(object? sender, EventArgs e)
     {
+        if (DateTime.Now >= _clockRefreshAt) UpdateClock();
         var state = _controller.ReadAny();
         if (!_dialogOpen && (state.IsConnected != _lastPadConnected || _controller.ActiveApi != _lastControllerApi))
         {
@@ -564,6 +656,7 @@ public partial class MainWindow : Window
         if (moveY != 0) MoveControllerFocus(moveY < 0 ? FocusNavigationDirection.Up : FocusNavigationDirection.Down, moveY * GetGridColumns());
         if (pressed.HasFlag(PadButtons.A)) ActivateControllerFocus();
         if (pressed.HasFlag(PadButtons.Y)) ToggleFavoriteSelected();
+        if (pressed.HasFlag(PadButtons.X) && Keyboard.FocusedElement is Button { Tag: LibraryItem }) RemoveGameSelected();
         if (pressed.HasFlag(PadButtons.B) && _category != "Alle") { _category = "Alle"; RenderLibrary(); }
 
         _previousButtons = state.Buttons;
@@ -623,6 +716,14 @@ public partial class MainWindow : Window
 
     private static bool DirectionPressed(short current, short previous, int threshold) =>
         threshold >= 0 ? current >= threshold && previous < threshold : current <= threshold && previous > threshold;
+
+    private void UpdateClock()
+    {
+        var now = DateTime.Now;
+        ClockText.Text = now.ToString("HH:mm");
+        DateText.Text = now.ToString("dddd, d. MMMM", CultureInfo.GetCultureInfo("de-DE"));
+        _clockRefreshAt = now.AddSeconds(1);
+    }
 
     private void UpdateSummary()
     {

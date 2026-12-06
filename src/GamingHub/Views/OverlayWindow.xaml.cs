@@ -26,13 +26,16 @@ public partial class OverlayWindow : Window
     public void SetUiScale(double scale)
     {
         scale = Math.Clamp(scale, 1.0, 1.8);
-        Width = 500 * scale;
-        Height = 294 * scale;
+        Width = 420 * scale;
+        Height = 510 * scale;
         OverlayContent.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
     public void ShowOverlay()
     {
+        var workArea = SystemParameters.WorkArea;
+        Left = workArea.Right - Width - 22;
+        Top = workArea.Top + Math.Max(20, (workArea.Height - Height) / 2);
         if (!IsVisible) Show();
         Topmost = true;
         SetSelected();
