@@ -165,7 +165,7 @@ public partial class MainWindow : Window
         }
         else AddArtworkFallback(art, item);
         var category = new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(12), CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 5),
+            Margin = new Thickness(12), CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 5, 9, 5),
             Background = new SolidColorBrush(Color.FromArgb(210, 16, 17, 22)),
             Child = new TextBlock { Text = item.Category.ToUpperInvariant(), FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.White } };
         art.Children.Add(category);
