@@ -1020,7 +1020,6 @@ public partial class MainWindow : Window
         Application.Current.Resources["AtmosphereBrush"] = CreateAtmosphereBrush(resolved.Atmosphere, highContrast);
         var themeFont = new FontFamily(resolved.Style.BodyFont);
         Application.Current.Resources["ThemeFontFamily"] = themeFont;
-        RootLayout.FontFamily = themeFont;
         LibraryGrid.ItemWidth = resolved.Style.CardWidth * (resolved.Density == "compact" ? 0.92 : 1.0) + 16;
         LibraryGrid.ItemHeight = resolved.Style.CardHeight * (resolved.Density == "compact" ? 0.92 : 1.0) + 14;
     }
