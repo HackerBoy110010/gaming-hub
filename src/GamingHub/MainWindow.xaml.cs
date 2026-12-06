@@ -202,8 +202,13 @@ public partial class MainWindow : Window
             if (!item.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase))
             {
                 _sessions.Start(item, process);
-                if (item.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase) && _settings.BorderlessMinecraft)
-                    _windowMode.Start(string.IsNullOrWhiteSpace(item.ProcessName) ? "javaw" : item.ProcessName);
+                if (item.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_settings.BorderlessMinecraft)
+                        _windowMode.Start(string.IsNullOrWhiteSpace(item.ProcessName) ? "javaw" : item.ProcessName);
+                    if (item.LaunchKind.Equals("Shortcut", StringComparison.OrdinalIgnoreCase))
+                        SetStatus("Minecraft startet über Modrinth. Der Launcher bleibt offen; du kannst sein Fenster bei Bedarf selbst schließen. Den Java-/Minecraft-Prozess nicht beenden.");
+                }
             }
             else
                 SetStatus($"{item.Name} gestartet.");
