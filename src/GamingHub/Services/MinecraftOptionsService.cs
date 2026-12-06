@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using GamingHub.Models;
 
 namespace GamingHub.Services;
@@ -15,6 +16,12 @@ public sealed class MinecraftOptionsService
         if (!File.Exists(path)) return $"Minecraft options.txt nicht gefunden: {path}";
         if (!Path.GetFileName(path).Equals("options.txt", StringComparison.OrdinalIgnoreCase))
             return "Die ausgewählte Minecraft-Konfigurationsdatei muss options.txt heißen.";
+
+        var processName = string.IsNullOrWhiteSpace(item.ProcessName) ? "javaw" : item.ProcessName.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase);
+        var runningProcesses = Process.GetProcessesByName(processName);
+        var gameIsRunning = runningProcesses.Length > 0;
+        foreach (var process in runningProcesses) process.Dispose();
+        if (gameIsRunning) return "Minecraft läuft noch. Die GUI-Größe wurde nicht geändert; schließe Minecraft vollständig und starte es dann aus dem Hub.";
 
         try
         {
