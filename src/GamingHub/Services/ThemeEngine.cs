@@ -39,9 +39,9 @@ public static class ThemeEngine
 
     public static IReadOnlyList<UiStyleDefinition> Styles { get; } =
     [
-        new("liquid-glass", "Liquid Glass", 24, 16, 30, 186, 330, 30, "Segoe UI Variable Display, Segoe UI", true),
-        new("soft-studio", "Soft Studio", 16, 12, 22, 194, 330, 16, "Segoe UI Variable, Segoe UI", false),
-        new("arcade-pixel", "Arcade Pixel", 7, 7, 10, 178, 320, 0, "Consolas, Segoe UI", false)
+        new("liquid-glass", "Liquid Glass", 24, 16, 30, 292, 280, 30, "Segoe UI Variable Display, Segoe UI", true),
+        new("soft-studio", "Soft Studio", 16, 12, 22, 284, 280, 16, "Segoe UI Variable, Segoe UI", false),
+        new("arcade-pixel", "Arcade Pixel", 7, 7, 10, 276, 272, 0, "Consolas, Segoe UI", false)
     ];
 
     public static IReadOnlyList<AtmosphereDefinition> Atmospheres { get; } =

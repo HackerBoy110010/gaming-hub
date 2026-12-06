@@ -26,6 +26,13 @@ public partial class SettingsWindow : Window
     public SettingsWindow(HubSettings settings, string dataPath, GamepadService controller, Action<HubSettings>? previewTheme = null)
     {
         InitializeComponent();
+        var workArea = SystemParameters.WorkArea;
+        MaxWidth = workArea.Width;
+        MaxHeight = workArea.Height;
+        Width = Math.Min(860, workArea.Width * 0.90);
+        Height = Math.Min(820, workArea.Height * 0.92);
+        MinWidth = Math.Min(680, Width);
+        MinHeight = Math.Min(560, Height);
         _loadingTheme = true;
         _controller = controller;
         _previewTheme = previewTheme;

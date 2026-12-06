@@ -84,9 +84,9 @@
             <TextBlock Text="← → WÄHLEN   ·   ENTER STARTET   ·   Y FAVORIT   ·   X ENTFERNEN   ·   F9 OVERLAY" FontSize="9" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </Grid>
           <Border Grid.Row="2" Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" Padding="15,12,15,14">
-            <ScrollViewer x:Name="CarouselScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                          CanContentScroll="False" PanningMode="VerticalOnly" SizeChanged="CarouselScroller_SizeChanged">
-              <WrapPanel x:Name="LibraryGrid" Width="1270" HorizontalAlignment="Center" VerticalAlignment="Top" ItemWidth="202" ItemHeight="342" />
+            <ScrollViewer x:Name="CarouselScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                          CanContentScroll="False" PanningMode="HorizontalOnly" SizeChanged="CarouselScroller_SizeChanged">
+              <StackPanel x:Name="LibraryGrid" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </ScrollViewer>
           </Border>
         </Grid>

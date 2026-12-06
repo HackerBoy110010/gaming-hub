@@ -272,16 +272,18 @@ public partial class MainWindow : Window
             _cards[i].BorderThickness = selected ? new Thickness(_settings.StrongFocus ? 3 : 2) : new Thickness(1);
             _cards[i].Opacity = 1;
             _cards[i].RenderTransformOrigin = new Point(0.5, 0.5);
-            var scaleTransform = new ScaleTransform(1.0, 1.0);
-            _cards[i].RenderTransform = scaleTransform;
-            var targetScale = selected ? 1.025 : 1.0;
-            if (_settings.ReduceMotion)
+            var distance = i - _selectedIndex;
+            var targetScale = selected ? 1.07 : Math.Max(0.90, 0.98 - Math.Abs(distance) * 0.025);
+            var transforms = new TransformGroup();
+            var scaleTransform = new ScaleTransform(targetScale, targetScale);
+            transforms.Children.Add(scaleTransform);
+            transforms.Children.Add(new RotateTransform(selected ? 0 : Math.Sign(distance) * 4.5));
+            _cards[i].RenderTransform = transforms;
+            _cards[i].Opacity = selected ? 1.0 : Math.Max(0.76, 0.96 - Math.Abs(distance) * 0.04);
+            if (!_settings.ReduceMotion)
             {
-                scaleTransform.ScaleX = targetScale;
-                scaleTransform.ScaleY = targetScale;
-            }
-            else
-            {
+                scaleTransform.ScaleX = 1.0;
+                scaleTransform.ScaleY = 1.0;
                 scaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(targetScale));
                 scaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(targetScale));
             }
@@ -310,8 +312,16 @@ public partial class MainWindow : Window
         var selected = _selectedIndex;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            if (_selectedIndex == selected && _cards.Count > selected)
-                _cards[selected].BringIntoView();
+            if (_selectedIndex != selected || _cards.Count <= selected ||
+                _cards[selected].ActualWidth <= 0 || CarouselScroller.ViewportWidth <= 0) return;
+            try
+            {
+                var cardCenter = _cards[selected].TransformToAncestor(CarouselScroller)
+                    .Transform(new Point(_cards[selected].ActualWidth / 2, 0)).X;
+                var targetOffset = CarouselScroller.HorizontalOffset + cardCenter - CarouselScroller.ViewportWidth / 2;
+                CarouselScroller.ScrollToHorizontalOffset(Math.Clamp(targetOffset, 0, CarouselScroller.ScrollableWidth));
+            }
+            catch (InvalidOperationException) { _cards[selected].BringIntoView(); }
         }));
     }
 
@@ -1020,8 +1030,6 @@ public partial class MainWindow : Window
         Application.Current.Resources["AtmosphereBrush"] = CreateAtmosphereBrush(resolved.Atmosphere, highContrast);
         var themeFont = new FontFamily(resolved.Style.BodyFont);
         Application.Current.Resources["ThemeFontFamily"] = themeFont;
-        LibraryGrid.ItemWidth = resolved.Style.CardWidth * (resolved.Density == "compact" ? 0.92 : 1.0) + 16;
-        LibraryGrid.ItemHeight = resolved.Style.CardHeight * (resolved.Density == "compact" ? 0.92 : 1.0) + 14;
     }
 
     private static Brush CreateScrim(string canvasHex, bool highContrast)
