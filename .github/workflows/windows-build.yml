@@ -1,5 +1,8 @@
 name: Windows build
 
+permissions:
+  contents: write
+
 on:
   push:
   pull_request:
@@ -21,9 +24,11 @@ jobs:
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; throw 'Installer script syntax validation failed.' }
       - name: Publish portable Windows app
         run: dotnet publish .\src\GamingHub\GamingHub.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -o .\publish
-      - name: Add install and update scripts
+      - name: Add build metadata and install scripts
         shell: pwsh
         run: |
+          $metadata = [ordered]@{ commit = $env:GITHUB_SHA; branch = $env:GITHUB_REF_NAME; builtAtUtc = [DateTime]::UtcNow.ToString('o') }
+          $metadata | ConvertTo-Json | Set-Content .\publish\build-info.json -Encoding utf8
           Copy-Item .\tools\Install-GamingHub.ps1 .\publish\Install-GamingHub.ps1
           Copy-Item .\tools\Install-GamingHub.cmd .\publish\Install-GamingHub.cmd
       - name: Upload installable Windows package
@@ -33,3 +38,17 @@ jobs:
           path: .\publish\
           if-no-files-found: error
           retention-days: 90
+      - name: Publish downloadable build for in-app updates
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path .\publish\* -DestinationPath .\GamingHub-win-x64.zip -CompressionLevel Optimal -Force
+          $packageHash = (Get-FileHash .\GamingHub-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksumPath = '.\GamingHub-win-x64.zip.sha256'
+          Set-Content -Path $checksumPath -Value "$packageHash  GamingHub-win-x64.zip" -Encoding ascii
+          $tag = "build-$env:GITHUB_RUN_ID"
+          $notes = "Commit: $env:GITHUB_SHA`nBranch: $env:GITHUB_REF_NAME`nBuilt: $([DateTime]::UtcNow.ToString('o'))"
+          gh release create $tag .\GamingHub-win-x64.zip $checksumPath --repo $env:GITHUB_REPOSITORY --title "Gaming Hub build $env:GITHUB_RUN_NUMBER" --notes $notes --prerelease --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish GitHub release for the in-app updater.' }

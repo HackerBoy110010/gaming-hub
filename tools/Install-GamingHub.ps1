@@ -1,3 +1,10 @@
+param(
+    [string]$InstallPath,
+    [switch]$NoPrompt,
+    [switch]$WaitForAppExit,
+    [switch]$RestartApp
+)
+
 $ErrorActionPreference = 'Stop'
 
 $packagePath = $PSScriptRoot
@@ -6,15 +13,29 @@ if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) {
     throw "GamingHub.exe wurde im Paketordner nicht gefunden: $packagePath"
 }
 
-$running = @(Get-Process -Name 'GamingHub' -ErrorAction SilentlyContinue)
-if ($running.Count -gt 0) {
-    throw 'Gaming Hub läuft noch. Bitte schließe ihn selbst und starte den Installer erneut. Der Installer beendet keine Apps.'
+if ($WaitForAppExit) {
+    while (@(Get-Process -Name 'GamingHub' -ErrorAction SilentlyContinue).Count -gt 0) {
+        Start-Sleep -Milliseconds 500
+    }
+}
+else {
+    $running = @(Get-Process -Name 'GamingHub' -ErrorAction SilentlyContinue)
+    if ($running.Count -gt 0) {
+        throw 'Gaming Hub läuft noch. Bitte schließe ihn selbst und starte den Installer erneut. Der Installer beendet keine Apps.'
+    }
 }
 
 $defaultInstallPath = Join-Path $env:LOCALAPPDATA 'Programs\GamingHub'
-$enteredPath = Read-Host "Installationsordner (Enter für '$defaultInstallPath')"
-$installPath = if ([string]::IsNullOrWhiteSpace($enteredPath)) { $defaultInstallPath } else { $enteredPath.Trim().Trim('"') }
-$installPath = [System.IO.Path]::GetFullPath($installPath)
+if (-not $NoPrompt) {
+    $enteredPath = Read-Host "Installationsordner (Enter für '$defaultInstallPath')"
+    if (-not [string]::IsNullOrWhiteSpace($enteredPath)) { $InstallPath = $enteredPath.Trim().Trim('"') }
+}
+elseif ([string]::IsNullOrWhiteSpace($InstallPath)) {
+    throw 'Im automatischen Installationsmodus muss -InstallPath angegeben werden.'
+}
+
+if ([string]::IsNullOrWhiteSpace($InstallPath)) { $InstallPath = $defaultInstallPath }
+$installPath = [System.IO.Path]::GetFullPath($InstallPath)
 
 if ($installPath.TrimEnd('\') -ieq $packagePath.TrimEnd('\')) {
     throw 'Bitte einen anderen Installationsordner wählen als den entpackten Paketordner.'
@@ -83,6 +104,10 @@ try {
     $shortcut.WorkingDirectory = $installPath
     $shortcut.Description = 'Gaming Hub'
     $shortcut.Save()
+
+    if ($RestartApp) {
+        Start-Process -FilePath (Join-Path $installPath 'GamingHub.exe') -WorkingDirectory $installPath
+    }
 
     Write-Host ''
     Write-Host 'Gaming Hub wurde installiert/aktualisiert.' -ForegroundColor Green

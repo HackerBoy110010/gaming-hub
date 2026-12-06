@@ -25,7 +25,9 @@ dotnet publish .\src\GamingHub\GamingHub.csproj -c Release -r win-x64 --self-con
 
 Das CI-Paket enthält `Install-GamingHub.cmd`. Entpacke das Paket in einen temporären Ordner und starte diese Datei. Beim ersten Lauf kannst du den Installationsordner wählen; standardmäßig ist es `%LOCALAPPDATA%\Programs\GamingHub`. Der Installer legt eine Gaming-Hub-Verknüpfung im Startmenü an.
 
-Für ein späteres Update: Gaming Hub normal schließen, ein neues Paket herunterladen und entpacken, dann `Install-GamingHub.cmd` erneut starten und **denselben Installationsordner** angeben. Der Installer ersetzt nur die Programmdateien, beendet keine laufenden Apps und sichert die lokalen Hub-Daten vor dem Update nach `%LOCALAPPDATA%\GamingHub-Backups\`. Bibliothek und Einstellungen selbst liegen getrennt von der App unter `%LOCALAPPDATA%\GamingHub\` und werden bei Updates nicht überschrieben. Minecraft-Instanzen und andere Spiele werden nicht verändert.
+Danach kannst du Updates direkt im Hub unter **Einstellungen → Updates** suchen, einen Build auswählen und **Herunterladen & installieren** wählen. Der Hub lädt das Paket über GitHub Releases, prüft die SHA-256-Prüfsumme, sichert die lokalen Daten und startet sich für die Installation neu. Während des Updates werden keine anderen Apps beendet. Die Bibliothek und Einstellungen liegen getrennt von der App unter `%LOCALAPPDATA%\GamingHub\`; sie werden nicht überschrieben. Die Update-Abfrage erfolgt erst, wenn du **Builds suchen** drückst und sendet keine Bibliotheks- oder Einstellungsdaten.
+
+Die In-App-Aktualisierung ist in älteren Installationen noch nicht enthalten. Dafür einmalig ein aktuelles Paket mit `Install-GamingHub.cmd` installieren; danach stehen Updates im Hub bereit.
 
 ## Minecraft aus Modrinth eintragen
 

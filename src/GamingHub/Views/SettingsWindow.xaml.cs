@@ -8,12 +8,15 @@ public partial class SettingsWindow : Window
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(45) };
     private readonly GamepadService _controller;
+    private readonly UpdateService _updateService = new();
+    private IReadOnlyList<AvailableBuild> _availableBuilds = [];
     private PadButtons _previous;
     private bool _learning;
     private uint _pendingMask;
     private DateTime _firstPressedAt;
     private DateTime _lastNewButtonAt;
     public HubSettings Settings { get; }
+    public string? PreparedUpdateDirectory { get; private set; }
 
     public SettingsWindow(HubSettings settings, string dataPath, GamepadService controller)
     {
@@ -80,11 +83,77 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e)
+    private async void CheckBuilds_Click(object sender, RoutedEventArgs e)
+    {
+        CheckBuildsButton.IsEnabled = false;
+        BuildListBox.IsEnabled = false;
+        UpdateStatusText.Text = "Suche nach verfügbaren Builds …";
+        try
+        {
+            _availableBuilds = await _updateService.CheckForBuildsAsync();
+            BuildListBox.ItemsSource = _availableBuilds;
+            BuildListBox.IsEnabled = _availableBuilds.Count > 0;
+            BuildListBox.SelectedIndex = _availableBuilds.Count > 0 ? 0 : -1;
+            UpdateStatusText.Text = _availableBuilds.Count == 0
+                ? "Keine installierbaren Builds gefunden. Prüfe deine Internetverbindung und versuche es später erneut."
+                : $"{_availableBuilds.Count} Build(s) gefunden. Pakete werden vor der Installation per SHA-256 geprüft.";
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = $"Builds konnten nicht geladen werden: {ex.Message}";
+        }
+        finally
+        {
+            CheckBuildsButton.IsEnabled = true;
+            UpdateInstallButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
+        }
+    }
+
+    private void BuildList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateInstallButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
+    }
+
+    private async void InstallBuild_Click(object sender, RoutedEventArgs e)
+    {
+        if (BuildListBox.SelectedItem is not AvailableBuild build || build.IsCurrent) return;
+        var answer = MessageBox.Show(this,
+            $"Build „{build.Name}“ herunterladen und installieren? Der Hub wird danach geschlossen und mit dem Update neu gestartet. Deine Einstellungen werden vorher gesichert.",
+            "Gaming Hub aktualisieren", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+
+        CheckBuildsButton.IsEnabled = false;
+        BuildListBox.IsEnabled = false;
+        UpdateInstallButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<string>(message => UpdateStatusText.Text = message);
+            PreparedUpdateDirectory = await _updateService.DownloadAndExtractAsync(build, progress);
+            CaptureSettingsFromControls();
+            UpdateStatusText.Text = "Update bereit. Der Hub wird zum Installieren neu gestartet …";
+            _timer.Stop();
+            DialogResult = true;
+        }
+        catch (Exception ex)
+        {
+            PreparedUpdateDirectory = null;
+            UpdateStatusText.Text = $"Update fehlgeschlagen: {ex.Message}";
+            CheckBuildsButton.IsEnabled = true;
+            BuildListBox.IsEnabled = true;
+            UpdateInstallButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
+        }
+    }
+
+    private void CaptureSettingsFromControls()
     {
         Settings.Theme = (ThemeBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Material You";
         Settings.BorderlessMinecraft = BorderlessCheck.IsChecked == true;
         Settings.MinecraftGuiScale = int.TryParse((MinecraftScaleBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out var scale) ? scale : 0;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        CaptureSettingsFromControls();
         _timer.Stop();
         DialogResult = true;
     }

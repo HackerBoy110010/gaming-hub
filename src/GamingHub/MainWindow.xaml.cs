@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Threading;
 using GamingHub.Models;
 using GamingHub.Services;
@@ -258,9 +259,36 @@ public partial class MainWindow : Window
                 ApplyUiScaleLayout();
                 _overlay?.SetUiScale(_settings.UiScale);
                 SetStatus("Einstellungen gespeichert.");
+                if (!string.IsNullOrWhiteSpace(dialog.PreparedUpdateDirectory))
+                {
+                    StartUpdateInstaller(dialog.PreparedUpdateDirectory);
+                    return;
+                }
             }
         }
         finally { _dialogOpen = false; }
+    }
+
+    private void StartUpdateInstaller(string packageDirectory)
+    {
+        try
+        {
+            var scriptPath = Path.Combine(packageDirectory, "Install-GamingHub.ps1");
+            if (!File.Exists(scriptPath)) throw new FileNotFoundException("Der Installer wurde im Update-Paket nicht gefunden.", scriptPath);
+            var installPath = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\" -InstallPath \"{installPath}\" -NoPrompt -WaitForAppExit -RestartApp";
+            var startInfo = new ProcessStartInfo("powershell.exe", arguments)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = packageDirectory
+            };
+            if (Process.Start(startInfo) is null) throw new InvalidOperationException("Der Update-Installer konnte nicht gestartet werden.");
+            Close();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Das Update konnte nicht gestartet werden: {ex.Message}", "Gaming Hub Update", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void ScaleViewbox_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyUiScaleLayout();

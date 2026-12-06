@@ -44,6 +44,20 @@
                        TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,8,0,0" />
           </StackPanel>
         </Border>
+        <TextBlock Text="UPDATES" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="Verfügbare Builds" FontWeight="SemiBold" />
+            <ComboBox x:Name="BuildListBox" DisplayMemberPath="DisplayName" IsEnabled="False"
+                      SelectionChanged="BuildList_SelectionChanged" Margin="0,10,0,8" />
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="CheckBuildsButton" Content="Builds suchen" Click="CheckBuilds_Click" Margin="0,0,8,0" />
+              <Button x:Name="InstallBuildButton" Content="Herunterladen &amp; installieren" Click="InstallBuild_Click" IsEnabled="False" />
+            </StackPanel>
+            <TextBlock x:Name="UpdateStatusText" Text="Suche nach Builds, um verfügbare Updates anzuzeigen."
+                       TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,10,2,0" />
+          </StackPanel>
+        </Border>
         <TextBlock Text="MEDIEN-OVERLAY" Style="{StaticResource LabelStyle}" />
         <TextBlock Text="Ctrl + Alt + Leertaste öffnet den Schnellzugriff. Wiedergabe, nächster/vorheriger Titel und Lautstärke senden Windows-Medientasten an die aktive Medien-App."
                    TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="2,0,2,12" />
