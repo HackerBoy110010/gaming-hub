@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     private readonly LaunchService _launcher = new();
     private readonly MinecraftOptionsService _minecraftOptions = new();
     private readonly LibraryImportService _libraryImporter = new();
+    private readonly ArtworkService _artworkService = new();
+    private readonly CancellationTokenSource _artworkCancellation = new();
     private readonly GamepadService _controller = new();
     private readonly List<LibraryItem> _items;
     private readonly List<Button> _cards = [];
@@ -63,11 +65,15 @@ public partial class MainWindow : Window
         else AllCategoryButton.Focus();
         if (_items.Count == 0)
             SetStatus("Willkommen. Füge eine von Modrinth erstellte Minecraft-Verknüpfung hinzu, um zu starten.");
+        else if (_settings.AutoDownloadArtwork)
+            _ = RefreshAutomaticArtworkAsync(_items.ToList());
     }
 
     private void Window_Closed(object? sender, EventArgs e)
     {
         _inputTimer.Stop();
+        _artworkCancellation.Cancel();
+        _artworkCancellation.Dispose();
         _controller.Dispose();
         _hotKey?.Dispose();
         _sessions.Dispose();
@@ -133,12 +139,15 @@ public partial class MainWindow : Window
         }
 
         LaunchSelectedButton.IsEnabled = true;
+        LibraryGrid.Children.Add(CarouselLeadingSpacer);
         foreach (var item in filtered)
         {
             var card = CreateCard(item);
             _cards.Add(card);
             LibraryGrid.Children.Add(card);
         }
+        LibraryGrid.Children.Add(CarouselTrailingSpacer);
+        UpdateCarouselCentering();
         SetCardFocus();
     }
 
@@ -146,12 +155,12 @@ public partial class MainWindow : Window
     {
         var button = new Button
         {
-            Width = 292, Height = 280, Margin = new Thickness(12, 10, 12, 10), Padding = new Thickness(0),
+            Width = 360, Height = 230, Margin = new Thickness(12, 10, 12, 10), Padding = new Thickness(0),
             Background = (Brush)FindResource("SurfaceRaisedBrush"), BorderBrush = (Brush)FindResource("OutlineBrush"),
             BorderThickness = new Thickness(1), Tag = item, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch, Focusable = true, ToolTip = $"{item.Name} · {item.PlaytimeLabel} · A zum Starten"
         };
-        var frame = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromArgb(220, 23, 25, 35)), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), BorderThickness = new Thickness(1), ClipToBounds = true };
+        var frame = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromArgb(180, 23, 25, 35)), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), BorderThickness = new Thickness(1), ClipToBounds = true };
         var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -256,7 +265,7 @@ public partial class MainWindow : Window
             _cards[i].RenderTransformOrigin = new Point(0.5, 0.5);
             var scaleTransform = new ScaleTransform(0.83, 0.83);
             _cards[i].RenderTransform = scaleTransform;
-            var targetScale = selected ? 1.1 : 0.83;
+            var targetScale = selected ? 1.12 : 0.78;
             scaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(targetScale));
             scaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(targetScale));
             _cards[i].Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect
@@ -270,13 +279,25 @@ public partial class MainWindow : Window
             PageTitle.Text = item.Name;
             SelectedMetaText.Text = $"{item.Category}   ·   {(item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet")}";
             UpdateBackdrop(item);
-            var index = _selectedIndex;
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
-            {
-                if (_selectedIndex == index && CarouselScroller.ActualWidth > 0)
-                    CarouselScroller.ScrollToHorizontalOffset(Math.Max(0, index * 320 - CarouselScroller.ActualWidth / 2 + 160));
-            }));
+            UpdateCarouselCentering();
         }
+    }
+
+    private void CarouselScroller_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateCarouselCentering();
+
+    private void UpdateCarouselCentering()
+    {
+        if (_cards.Count == 0 || CarouselScroller.ActualWidth <= 0) return;
+        const double cardStride = 384;
+        var sideSpace = Math.Max(0, (CarouselScroller.ActualWidth - cardStride) / 2);
+        CarouselLeadingSpacer.Width = sideSpace;
+        CarouselTrailingSpacer.Width = sideSpace;
+        var selected = _selectedIndex;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (_selectedIndex == selected && CarouselScroller.ActualWidth > 0)
+                CarouselScroller.ScrollToHorizontalOffset(selected * cardStride);
+        }));
     }
 
     private static System.Windows.Media.Animation.DoubleAnimation CreateScaleAnimation(double scale) =>
@@ -332,9 +353,11 @@ public partial class MainWindow : Window
             $"„{item.Name}“ aus der Gaming-Hub-Bibliothek entfernen? Die Spieldateien bleiben unverändert und ein laufendes Spiel wird nicht beendet.",
             "Spiel entfernen", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
+        var removedIndex = _cards.FindIndex(card => ReferenceEquals(card.Tag, item));
         _items.Remove(item);
         _store.SaveLibrary(_items);
-        _selectedIndex = Math.Max(0, _selectedIndex - 1);
+        if (removedIndex >= 0 && removedIndex <= _selectedIndex)
+            _selectedIndex = Math.Max(0, _selectedIndex - 1);
         RenderLibrary();
         UpdateSummary();
         SetStatus($"{item.Name} aus der Hub-Bibliothek entfernt. Die App und ihre Dateien wurden nicht beendet oder gelöscht.");
@@ -391,6 +414,7 @@ public partial class MainWindow : Window
                 RenderLibrary();
                 UpdateSummary();
                 SetStatus($"{item.Name} zur lokalen Bibliothek hinzugefügt.");
+                if (_settings.AutoDownloadArtwork) _ = RefreshAutomaticArtworkAsync([item]);
             }
         }
         finally { _dialogOpen = false; }
@@ -422,7 +446,8 @@ public partial class MainWindow : Window
             _selectedIndex = 0;
             RenderLibrary();
             UpdateSummary();
-            SetStatus($"{result.NewGames.Count} Steam-/Epic-Spiele importiert. Erneutes Scannen fügt keine Duplikate hinzu.");
+            SetStatus($"{result.NewGames.Count} Steam-/Epic-Spiele importiert. Cover werden im Hintergrund gesucht.");
+            if (_settings.AutoDownloadArtwork) _ = RefreshAutomaticArtworkAsync(result.NewGames);
         }
         catch (Exception ex)
         {
@@ -440,6 +465,7 @@ public partial class MainWindow : Window
             var dialog = new SettingsWindow(_settings, _store.DataFolder, _controller) { Owner = this };
             if (dialog.ShowDialog() == true)
             {
+                var wasArtworkEnabled = _settings.AutoDownloadArtwork;
                 _settings = dialog.Settings;
                 _store.SaveSettings(_settings);
                 ApplyTheme(_settings.Theme);
@@ -452,6 +478,8 @@ public partial class MainWindow : Window
                     StartUpdateInstaller(dialog.PreparedUpdateDirectory);
                     return;
                 }
+                if (!wasArtworkEnabled && _settings.AutoDownloadArtwork)
+                    _ = RefreshAutomaticArtworkAsync(_items.ToList());
             }
         }
         finally { _dialogOpen = false; }
@@ -548,17 +576,57 @@ public partial class MainWindow : Window
             if (e.Key is Key.Enter or Key.Space) { _overlay.ActivateSelection(); e.Handled = true; return; }
         }
         if (e.Key == Key.F9) { ToggleOverlay(); e.Handled = true; return; }
-        if (_cards.Count == 0) return;
+
+        if (Keyboard.FocusedElement is Button categoryButton && CategoryPanel.Children.Contains(categoryButton))
+        {
+            var categoryButtons = CategoryPanel.Children.OfType<Button>().ToList();
+            var categoryIndex = categoryButtons.IndexOf(categoryButton);
+            if ((e.Key is Key.Left or Key.Right) && categoryIndex >= 0)
+            {
+                var delta = e.Key == Key.Left ? -1 : 1;
+                categoryButtons[Math.Clamp(categoryIndex + delta, 0, categoryButtons.Count - 1)].Focus();
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.Down && _cards.Count > 0)
+            {
+                _cards[_selectedIndex].Focus();
+                e.Handled = true;
+                return;
+            }
+        }
+        if (Keyboard.FocusedElement == LaunchSelectedButton && e.Key == Key.Down && _cards.Count > 0)
+        {
+            _cards[_selectedIndex].Focus();
+            e.Handled = true;
+            return;
+        }
+
+        var focusedCard = Keyboard.FocusedElement is Button { Tag: LibraryItem };
+        if (!focusedCard)
+        {
+            if (e.Key == Key.Escape && _category != "Alle")
+            {
+                _category = "Alle";
+                _selectedIndex = 0;
+                RenderLibrary();
+                if (_cards.Count > 0) _cards[0].Focus();
+                e.Handled = true;
+            }
+            return; // Let WPF handle Tab, Enter and directional focus between the other controls.
+        }
+
         switch (e.Key)
         {
             case Key.Left: MoveCard(-1); e.Handled = true; break;
             case Key.Right: MoveCard(1); e.Handled = true; break;
-            case Key.Up: MoveCard(-GetGridColumns()); e.Handled = true; break;
-            case Key.Down: MoveCard(GetGridColumns()); e.Handled = true; break;
+            case Key.Up: LaunchSelectedButton.Focus(); e.Handled = true; break;
+            case Key.Down: CategoryPanel.Children.OfType<Button>().FirstOrDefault()?.Focus(); e.Handled = true; break;
             case Key.Enter: _cards[_selectedIndex].RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; break;
             case Key.Y: ToggleFavoriteSelected(); e.Handled = true; break;
-            case Key.Delete when Keyboard.FocusedElement is Button { Tag: LibraryItem }: RemoveGameSelected(); e.Handled = true; break;
-            case Key.Escape when _category != "Alle": _category = "Alle"; RenderLibrary(); e.Handled = true; break;
+            case Key.Delete: RemoveGameSelected(); e.Handled = true; break;
+            case Key.Home: MoveCard(-_selectedIndex); e.Handled = true; break;
+            case Key.End: MoveCard(_cards.Count - _selectedIndex - 1); e.Handled = true; break;
         }
     }
 
@@ -652,7 +720,11 @@ public partial class MainWindow : Window
                     DirectionPressed(state.LeftX, _previousLeftX, -16000) || (state.Buttons.HasFlag(PadButtons.DpadLeft) && !_previousButtons.HasFlag(PadButtons.DpadLeft)) ? -1 : 0;
         var moveY = DirectionPressed(state.LeftY, _previousLeftY, 16000) || (state.Buttons.HasFlag(PadButtons.DpadUp) && !_previousButtons.HasFlag(PadButtons.DpadUp)) ? -1 :
                     DirectionPressed(state.LeftY, _previousLeftY, -16000) || (state.Buttons.HasFlag(PadButtons.DpadDown) && !_previousButtons.HasFlag(PadButtons.DpadDown)) ? 1 : 0;
-        if (moveX != 0) MoveControllerFocus(moveX < 0 ? FocusNavigationDirection.Left : FocusNavigationDirection.Right, moveX);
+        if (moveX != 0)
+        {
+            if (Keyboard.FocusedElement is Button { Tag: LibraryItem }) MoveCard(moveX);
+            else MoveControllerFocus(moveX < 0 ? FocusNavigationDirection.Left : FocusNavigationDirection.Right, moveX);
+        }
         if (moveY != 0) MoveControllerFocus(moveY < 0 ? FocusNavigationDirection.Up : FocusNavigationDirection.Down, moveY * GetGridColumns());
         if (pressed.HasFlag(PadButtons.A)) ActivateControllerFocus();
         if (pressed.HasFlag(PadButtons.Y)) ToggleFavoriteSelected();
@@ -716,6 +788,58 @@ public partial class MainWindow : Window
 
     private static bool DirectionPressed(short current, short previous, int threshold) =>
         threshold >= 0 ? current >= threshold && previous < threshold : current <= threshold && previous > threshold;
+
+    private async Task RefreshAutomaticArtworkAsync(IReadOnlyCollection<LibraryItem> candidates)
+    {
+        if (!_settings.AutoDownloadArtwork || candidates.Count == 0 || _artworkCancellation.IsCancellationRequested) return;
+        candidates = candidates.Where(item => !item.IsHidden && !item.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase) &&
+            (string.IsNullOrWhiteSpace(item.ArtworkPath) || !File.Exists(item.ArtworkPath))).ToList();
+        if (candidates.Count == 0) return;
+        try
+        {
+            var progress = new Progress<string>(message =>
+            {
+                if (IsVisible && !_dialogOpen) SetStatus(message);
+            });
+            var found = await _artworkService.DownloadMissingAsync(candidates, _store.DataFolder, progress, _artworkCancellation.Token);
+            if (_artworkCancellation.IsCancellationRequested) return;
+            var applied = 0;
+            foreach (var item in _items)
+            {
+                if (found.TryGetValue(item.Id, out var artwork) &&
+                    (string.IsNullOrWhiteSpace(item.ArtworkPath) || !File.Exists(item.ArtworkPath)))
+                {
+                    item.ArtworkPath = artwork;
+                    applied++;
+                }
+            }
+            if (applied > 0)
+            {
+                var focusedItemId = Keyboard.FocusedElement is Button { Tag: LibraryItem focusedItem } ? focusedItem.Id : null;
+                _store.SaveLibrary(_items);
+                RenderLibrary();
+                if (focusedItemId is not null)
+                {
+                    var focusIndex = _cards.FindIndex(card => card.Tag is LibraryItem candidate && candidate.Id == focusedItemId);
+                    if (focusIndex >= 0)
+                    {
+                        _selectedIndex = focusIndex;
+                        SetCardFocus();
+                        _cards[focusIndex].Focus();
+                    }
+                }
+                UpdateSummary();
+                SetStatus($"{applied} Cover automatisch geladen und lokal gespeichert.");
+            }
+            else if (IsVisible && !_dialogOpen)
+                SetStatus("Cover-Suche abgeschlossen. Für einige Titel gab es keinen passenden Treffer oder Steam war nicht erreichbar; eigene Bilder kannst du über die Kacheloptionen hinzufügen.");
+        }
+        catch (OperationCanceledException) when (_artworkCancellation.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (IsVisible) SetStatus($"Automatische Coversuche nicht verfügbar: {ex.Message}. Spiele bleiben offline startbar.");
+        }
+    }
 
     private void UpdateClock()
     {

@@ -24,10 +24,12 @@ public partial class SettingsWindow : Window
         _controller = controller;
         Settings = new HubSettings { Theme = settings.Theme, OverlayButtonMask = settings.OverlayButtonMask,
             BorderlessMinecraft = settings.BorderlessMinecraft, UiScale = settings.UiScale, MinecraftGuiScale = settings.MinecraftGuiScale,
-            SpotifyQuickLink = settings.SpotifyQuickLink, DiscordVoiceChannelLink = settings.DiscordVoiceChannelLink };
+            SpotifyQuickLink = settings.SpotifyQuickLink, DiscordVoiceChannelLink = settings.DiscordVoiceChannelLink,
+            AutoDownloadArtwork = settings.AutoDownloadArtwork };
         SpotifyLinkBox.Text = string.IsNullOrWhiteSpace(Settings.SpotifyQuickLink) ? "spotify:" : Settings.SpotifyQuickLink;
         DiscordLinkBox.Text = string.IsNullOrWhiteSpace(Settings.DiscordVoiceChannelLink) ? "discord://-/channels/@me" : Settings.DiscordVoiceChannelLink;
         BorderlessCheck.IsChecked = Settings.BorderlessMinecraft;
+        AutoArtworkCheck.IsChecked = Settings.AutoDownloadArtwork;
         MinecraftScaleBox.SelectedIndex = Math.Clamp(Settings.MinecraftGuiScale, 0, 4);
         ThemeBox.SelectedIndex = Settings.Theme switch { "OLED" => 1, "Nachtblau" => 2, "Hell" => 3, _ => 0 };
         UpdateChordLabel();
@@ -154,6 +156,7 @@ public partial class SettingsWindow : Window
         Settings.MinecraftGuiScale = int.TryParse((MinecraftScaleBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out var scale) ? scale : 0;
         Settings.SpotifyQuickLink = string.IsNullOrWhiteSpace(SpotifyLinkBox.Text) ? "spotify:" : SpotifyLinkBox.Text.Trim();
         Settings.DiscordVoiceChannelLink = string.IsNullOrWhiteSpace(DiscordLinkBox.Text) ? "discord://-/channels/@me" : DiscordLinkBox.Text.Trim();
+        Settings.AutoDownloadArtwork = AutoArtworkCheck.IsChecked == true;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

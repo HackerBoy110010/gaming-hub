@@ -40,7 +40,13 @@ Der Hub startet die Verknüpfung; er liest keine privaten Launcher-Datenbanken a
 
 ## Steam- und Epic-Spiele hinzufügen
 
-Über **Steam & Epic importieren** scannt der Hub die lokalen Steam-Bibliotheksdateien und Epic-Installationsmanifeste, zeigt die Anzahl neuer Spiele zur Bestätigung und fügt sie gesammelt hinzu. Erneutes Scannen erzeugt keine Duplikate. Dabei werden nur **lokal installierte** Spiele gelesen; es gibt keine Kontoanmeldung, keinen Netzwerkzugriff und keine Synchronisierung der gesamten Kaufhistorie. Nicht installierte Spiele musst du weiterhin manuell hinzufügen oder später installieren und erneut scannen.
+Über **Steam & Epic importieren** scannt der Hub die lokalen Steam-Bibliotheksdateien und Epic-Installationsmanifeste, zeigt die Anzahl neuer Spiele zur Bestätigung und fügt sie gesammelt hinzu. Der Import selbst arbeitet lokal; es gibt keine Kontoanmeldung und keine Synchronisierung der Kaufhistorie. Wenn die Cover-Automatik aktiviert ist, fragt Gaming Hub anschließend separat öffentliche Steam-Store-Metadaten ab. Nicht installierte Spiele musst du weiterhin manuell hinzufügen oder später installieren und erneut scannen.
+
+## Cover und Spielbilder
+
+Fehlende Cover werden standardmäßig automatisch gesucht: Bei Steam-Importen nutzt Gaming Hub die lokale Steam-App-ID; für andere Spiele wird der Titel an die öffentliche Steam-Suche gesendet. Ein Cover wird nur übernommen, wenn der gefundene Titel exakt übereinstimmt. Die Bilddatei wird lokal unter `%LOCALAPPDATA%\\GamingHub\\Artwork` zwischengespeichert. Nicht gefundene oder nicht auf Steam gelistete Spiele behalten ihr Fallback.
+
+Du kannst ein eigenes JPG-, PNG- oder BMP-Bild beim Hinzufügen wählen oder über das Optionsmenü einer Spielekachel ändern. **Einstellungen → Coverbilder** schaltet die automatische Suche aus. Bei Steam-Importen wird keine Bibliothek oder Konto-ID übertragen; bei der Titelsuche wird nur der Spielname an Steam gesendet.
 
 - **Steam-Launcher:** Im Hub unter **Spiel hinzufügen** als Startart **App-Link** und `steam://open/main` eintragen.
 - **Steam-Spiel:** Die Steam-App-ID verwenden, z. B. `steam://rungameid/APP-ID`. Alternativ in Steam beim Spiel **Verwalten → Desktop-Verknüpfung hinzufügen** und diese `.lnk` im Hub als Windows-Verknüpfung auswählen.
@@ -62,11 +68,15 @@ Für Programme kannst du EXE-Pfad, optionale Argumente und Arbeitsordner erfasse
 
 ## Daten und Sicherheit
 
-Bibliothek und Einstellungen liegen ausschließlich lokal unter `%LOCALAPPDATA%\GamingHub\` (`library.json`, `settings.json`). Die Einträge lassen sich sichern, indem du diesen Ordner kopierst. Fehlerhafte Startpfade werden im Hub angezeigt. Prozesse werden weder beendet noch optimiert; es gibt keine Registry-Änderungen und keine Admin-Anforderung.
+Bibliothek, Einstellungen, Coverdateien und Suchcache liegen lokal unter `%LOCALAPPDATA%\GamingHub\`. Die automatische Cover-Suche kann Spielnamen an die öffentliche Steam-Suche senden; du kannst sie unter **Einstellungen → Coverbilder** jederzeit deaktivieren. Steam-Importe nutzen bevorzugt die lokal ausgelesene App-ID statt des Spielnamens. Es gibt keine Kontoanmeldung oder Telemetrie. Die Einträge lassen sich sichern, indem du diesen Ordner kopierst. Fehlerhafte Startpfade werden im Hub angezeigt. Prozesse werden weder beendet noch optimiert; es gibt keine Registry-Änderungen und keine Admin-Anforderung.
 
 ## Bereits enthalten
 
-- Vollbildoberfläche mit Material-You-Expressive-inspiriertem Standardtheme und drei weiteren Farb-Presets
+- Vollbild-Game-Karussell mit zentriertem, animiert fokussiertem Breitbild-Cover, dynamischem verschwommenem Spielbild-Hintergrund und Uhr/Datum
+- Transparente Liquid-Glass-inspirierte Oberfläche und seitliches Medien-/Discord-/Spotify-Overlay
+- Automatische lokale Cover-Suche über Steam-Metadaten; eigene Covers können pro Spiel ergänzt werden
+- Spiele lassen sich per Kachelmenü, Entf oder Controller-X aus der Bibliothek entfernen (Dateien bleiben erhalten)
+- Tastatursteuerung: Pfeile zum Navigieren, Enter startet, Y favorisiert, Entf entfernt, Tab wechselt Bedienelemente
 - Opt-in-Fensterrahmen-Entfernung und Monitorfüllung für Minecraft Java; mit Wiederherstellung beim Prozessende oder Hub-Schließen
 - Lokale Bibliothek mit Einträgen, Favoriten, Kategorien, Starten per Maus, Tastatur und XInput-/DirectInput-Controller
 - EXE-, `.lnk`- und eingeschränkte URI-Starts

@@ -45,7 +45,7 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
               <Button x:Name="SpotifyButton" Content="♫  Spotify" Focusable="False" Click="Spotify_Click" Margin="0,0,7,0" Padding="13,10" Background="#8CFFFFFF" Foreground="#171821" />
-              <Button Content="◉  Discord" Focusable="False" Click="Discord_Click" Margin="0,0,7,0" Padding="13,10" Background="#8CFFFFFF" Foreground="#171821" />
+              <Button Content="◉  Discord" Click="Discord_Click" Margin="0,0,7,0" Padding="13,10" Background="#8CFFFFFF" Foreground="#171821" />
               <Button Content="▤  Overlay" Click="Overlay_Click" Margin="0,0,7,0" Padding="13,10" />
               <Button Content="＋ Spiel" Click="AddGame_Click" Margin="0,0,7,0" Padding="14,10" Background="{DynamicResource PrimaryBrush}" Foreground="{DynamicResource OnPrimaryBrush}" />
               <Button Content="A−" Click="ScaleDown_Click" ToolTip="Oberfläche kleiner" Margin="0,0,6,0" Padding="11,10" />
@@ -88,12 +88,15 @@
           </Grid>
           <Grid Grid.Row="1" Margin="18,0,18,10">
             <TextBlock Text="DEINE BIBLIOTHEK" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
-            <TextBlock Text="←  →  AUSWÄHLEN   ·   A STARTEN   ·   Y FAVORIT   ·   X ENTFERNEN   ·   RECHTSKLICK: OPTIONEN" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <TextBlock Text="← → SPIEL WÄHLEN   ·   A / ENTER STARTET   ·   Y FAVORIT   ·   X / ENTF ENTFERNEN   ·   TAB MENÜS   ·   F9 OVERLAY" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </Grid>
           <Border Grid.Row="2" Background="#66131620" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="28" Padding="18,18,18,22">
             <ScrollViewer x:Name="CarouselScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
-                          CanContentScroll="False" PanningMode="HorizontalOnly">
-              <StackPanel x:Name="LibraryGrid" Orientation="Horizontal" VerticalAlignment="Center" />
+                          CanContentScroll="False" PanningMode="HorizontalOnly" SizeChanged="CarouselScroller_SizeChanged">
+              <StackPanel x:Name="LibraryGrid" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="CarouselLeadingSpacer" Width="0" />
+                <Border x:Name="CarouselTrailingSpacer" Width="0" />
+              </StackPanel>
             </ScrollViewer>
           </Border>
         </Grid>
