@@ -9,7 +9,7 @@ public partial class MainWindow : Window
 {
     private readonly LibraryStore _store = new();
     private readonly LaunchService _launcher = new();
-    private readonly XInputController _controller = new();
+    private readonly GamepadService _controller = new();
     private readonly List<LibraryItem> _items;
     private readonly List<Button> _cards = [];
     private readonly DispatcherTimer _inputTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private int _selectedIndex;
     private string _category = "Alle";
     private bool _lastPadConnected;
+    private string _lastControllerApi = "";
 
     public MainWindow()
     {
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        _controller.Initialize(new System.Windows.Interop.WindowInteropHelper(this).Handle);
         _hotKey = new HotKeyService(this, ToggleOverlay);
         if (_items.Count == 0)
             SetStatus("Willkommen. Füge eine von Modrinth erstellte Minecraft-Verknüpfung hinzu, um zu starten.");
@@ -52,6 +54,7 @@ public partial class MainWindow : Window
     private void Window_Closed(object? sender, EventArgs e)
     {
         _inputTimer.Stop();
+        _controller.Dispose();
         _hotKey?.Dispose();
         _sessions.Dispose();
         _windowMode.Dispose();
@@ -232,7 +235,7 @@ public partial class MainWindow : Window
         _dialogOpen = true;
         try
         {
-            var dialog = new SettingsWindow(_settings, _store.DataFolder) { Owner = this };
+            var dialog = new SettingsWindow(_settings, _store.DataFolder, _controller) { Owner = this };
             if (dialog.ShowDialog() == true)
             {
                 _settings = dialog.Settings;
@@ -328,10 +331,11 @@ public partial class MainWindow : Window
     private void InputTimer_Tick(object? sender, EventArgs e)
     {
         var state = _controller.ReadAny();
-        if (!_dialogOpen && state.IsConnected != _lastPadConnected)
+        if (!_dialogOpen && (state.IsConnected != _lastPadConnected || _controller.ActiveApi != _lastControllerApi))
         {
             _lastPadConnected = state.IsConnected;
-            ControllerStatus.Text = state.IsConnected ? "FUNLAB Firefly · verbunden" : "Controller nicht erkannt · PC-Modus / Bluetooth prüfen";
+            _lastControllerApi = _controller.ActiveApi;
+            ControllerStatus.Text = state.IsConnected ? $"Gamepad · {_controller.ActiveApi}" : "Controller wird gesucht · XInput + DirectInput";
         }
         if (_dialogOpen || !state.IsConnected)
         {

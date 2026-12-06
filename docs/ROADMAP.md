@@ -12,7 +12,7 @@
 
 ## Als Nächstes: Windows- und Controller-Probe
 
-1. Die genaue FUNLAB-PC-Meldung und den XInput-Button-Report am realen Gerät prüfen.
+1. XInput- und DirectInput-Erkennung mit dem FUNLAB Firefly in PC- und Switch-Modus am realen Gerät prüfen.
 2. Den Overlay-Ein/Aus-Schalter mit den Firefly-Rücktasten testen; deren Belegung kann normale Gamepad-Eingaben nachbilden und Minecraft-Eingaben auslösen.
 3. Die optionale Fensterrahmen-Entfernung mit deinem echten Modpack und Monitor testen. Ursprünglicher Stil und Fenstergröße werden beim erkannten Prozessende oder Hub-Schließen zurückgeschrieben. Keine DLL-Injektion und keine Änderung an Spiel-Dateien.
 4. Prüfen, ob das Spielfenster im Vordergrund die Taskleiste vollständig abdeckt und ob das Overlay darüber sichtbar bleibt; bei Problemen Option ausgeschaltet lassen.

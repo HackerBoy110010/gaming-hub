@@ -1,6 +1,6 @@
 # Gaming Hub
 
-Ein lokaler, controller-tauglicher Windows-Gaming-Hub für den Couch-PC. Der erste Prototyp konzentriert sich auf Minecraft/Modrinth, Discord und Spotify. Er nutzt WPF und die Windows-XInput-Schnittstelle; es gibt keine Cloud-Anmeldung, Telemetrie oder zusätzlichen NuGet-Abhängigkeiten.
+Ein lokaler, controller-tauglicher Windows-Gaming-Hub für den Couch-PC. Der erste Prototyp konzentriert sich auf Minecraft/Modrinth, Discord und Spotify. Er nutzt WPF sowie XInput und DirectInput für Gamepads; es gibt keine Cloud-Anmeldung oder Telemetrie. Die DirectInput-Unterstützung verwendet Vortice.DirectInput als einzige NuGet-Abhängigkeit.
 
 > **Status:** früher Windows-Prototyp. Der Quellcode ist hier vorbereitet, aber in dieser Arbeitsumgebung konnte er nicht mit dem Windows-.NET-SDK gebaut oder auf deiner Hardware getestet werden. Overlay, Modrinth-Verknüpfung und FUNLAB-Controller müssen auf Windows 11 praktisch geprüft werden.
 
@@ -34,7 +34,7 @@ Für Programme kannst du EXE-Pfad, optionale Argumente und Arbeitsordner erfasse
 
 ## Controller und Overlay
 
-- Im Controller **PC-Modus** mit `B + HOME` koppeln (FUNLAB-Firefly-Anleitung); Windows muss den Controller als XInput-Gerät erkennen.
+- Der Hub liest **XInput und DirectInput**. Beim FUNLAB Firefly sind `B + HOME` der PC/XInput-Modus und `Y + HOME` der Switch-Modus; beide sollten nun als Controller-Eingabe funktionieren. Windows muss den Controller per Bluetooth gekoppelt haben.
 - D-Pad/linker Stick navigiert, **A** startet, **Y** setzt Favoriten, **L/R** wechselt Kategorien und **B** führt zur Gesamtbibliothek zurück.
 - Unter **Einstellungen → Belegung lernen** kannst du eine Controller-Taste oder Tastenkombination fürs Overlay aufnehmen. Die Eingabe wird nicht aus Minecraft herausgefiltert: Wähle eine Kombination, die im Spiel nichts Unerwünschtes auslöst. Die Firefly-Rücktasten können programmierte andere Gamepad-Tasten wiederholen; sie erscheinen nicht zwingend als eigenständige Windows-Tasten.
 - `Ctrl + Alt + Leertaste` öffnet das Schnellzugriffs-Overlay. Darin funktionieren Medien- und Lautstärketasten sowie Discord-/Spotify-Start; bei Medienbefehlen reagiert die aktive Windows-Medien-App.
@@ -48,7 +48,7 @@ Bibliothek und Einstellungen liegen ausschließlich lokal unter `%LOCALAPPDATA%\
 
 - Vollbildoberfläche mit Material-You-Expressive-inspiriertem Standardtheme und drei weiteren Farb-Presets
 - Opt-in-Fensterrahmen-Entfernung und Monitorfüllung für Minecraft Java; mit Wiederherstellung beim Prozessende oder Hub-Schließen
-- Lokale Bibliothek mit Einträgen, Favoriten, Kategorien, Starten per Maus, Tastatur und XInput-Controller
+- Lokale Bibliothek mit Einträgen, Favoriten, Kategorien, Starten per Maus, Tastatur und XInput-/DirectInput-Controller
 - EXE-, `.lnk`- und eingeschränkte URI-Starts
 - Discord-/Spotify-Schnellstart und ein schlichtes Medien-Overlay
 - optionale Spielzeitmessung anhand eines explizit angegebenen Prozessnamens

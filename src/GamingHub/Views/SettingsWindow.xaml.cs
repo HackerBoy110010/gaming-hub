@@ -7,7 +7,7 @@ namespace GamingHub.Views;
 public partial class SettingsWindow : Window
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(45) };
-    private readonly XInputController _controller = new();
+    private readonly GamepadService _controller;
     private PadButtons _previous;
     private bool _learning;
     private uint _pendingMask;
@@ -15,9 +15,10 @@ public partial class SettingsWindow : Window
     private DateTime _lastNewButtonAt;
     public HubSettings Settings { get; }
 
-    public SettingsWindow(HubSettings settings, string dataPath)
+    public SettingsWindow(HubSettings settings, string dataPath, GamepadService controller)
     {
         InitializeComponent();
+        _controller = controller;
         Settings = new HubSettings { Theme = settings.Theme, OverlayButtonMask = settings.OverlayButtonMask, BorderlessMinecraft = settings.BorderlessMinecraft };
         BorderlessCheck.IsChecked = Settings.BorderlessMinecraft;
         ThemeBox.SelectedIndex = Settings.Theme switch { "OLED" => 1, "Nachtblau" => 2, "Hell" => 3, _ => 0 };
@@ -62,7 +63,7 @@ public partial class SettingsWindow : Window
 
     private void UpdateChordLabel()
     {
-        ChordText.Text = Settings.OverlayButtonMask == 0 ? "Noch nicht belegt" : XInputController.FormatButtons((PadButtons)Settings.OverlayButtonMask);
+        ChordText.Text = Settings.OverlayButtonMask == 0 ? "Noch nicht belegt" : GamepadService.FormatButtons((PadButtons)Settings.OverlayButtonMask);
     }
 
     private void Window_KeyDown(object sender, KeyEventArgs e)

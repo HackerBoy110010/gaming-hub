@@ -9,4 +9,7 @@
     <AssemblyName>GamingHub</AssemblyName>
     <RootNamespace>GamingHub</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vortice.DirectInput" Version="3.8.3" />
+  </ItemGroup>
 </Project>
