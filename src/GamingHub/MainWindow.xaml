@@ -21,8 +21,8 @@
 
         <Border Grid.Row="0" Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" Padding="18,9">
           <Grid>
-            <Border Background="{DynamicResource GlassSheenBrush}" CornerRadius="{DynamicResource WindowCornerRadius}" IsHitTestVisible="False" />
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource GlassSheenBrush}" CornerRadius="{DynamicResource WindowCornerRadius}" IsHitTestVisible="False" />
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <Border Width="46" Height="46" CornerRadius="{DynamicResource ButtonCornerRadius}" Background="{DynamicResource PrimaryContainerBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" Margin="0,0,12,0">
                 <TextBlock Text="GH" Foreground="{DynamicResource PrimaryBrush}" FontSize="18" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
