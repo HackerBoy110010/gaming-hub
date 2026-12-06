@@ -5,7 +5,7 @@
         ResizeMode="NoResize" ShowActivated="False" Topmost="True"
         Background="Transparent" AllowsTransparency="True"
         WindowStartupLocation="Manual" Foreground="{DynamicResource TextBrush}"
-        FontFamily="Segoe UI Variable Display, Segoe UI">
+        FontFamily="{DynamicResource ThemeFontFamily}">
   <Border x:Name="OverlayContent" Background="#D5191D28" BorderBrush="#99FFFFFF" BorderThickness="1"
           CornerRadius="30" Padding="24" Margin="4">
     <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="34" ShadowDepth="0" Opacity="0.48" /></Border.Effect>

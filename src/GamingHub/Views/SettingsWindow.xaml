@@ -1,9 +1,9 @@
 <Window x:Class="GamingHub.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Einstellungen" Width="660" Height="610" WindowStartupLocation="CenterOwner"
+        Title="Einstellungen" Width="720" Height="760" WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" KeyDown="Window_KeyDown" Background="{DynamicResource CanvasBrush}"
-        Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI">
+        Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource ThemeFontFamily}">
   <Grid Margin="28">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Margin="0,0,0,20">
@@ -12,12 +12,94 @@
     </StackPanel>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel>
-        <TextBlock Text="OBERFLÄCHE" Style="{StaticResource LabelStyle}" />
-        <ComboBox x:Name="ThemeBox" SelectedIndex="0">
-          <ComboBoxItem Content="Material You"/><ComboBoxItem Content="OLED"/><ComboBoxItem Content="Nachtblau"/><ComboBoxItem Content="Hell"/>
-        </ComboBox>
+        <TextBlock Text="DESIGNSYSTEM" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" Padding="16" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="Fertige Kombination" FontWeight="SemiBold" />
+            <ComboBox x:Name="PresetBox" SelectionChanged="Preset_SelectionChanged" Margin="0,7,0,10">
+              <ComboBoxItem Content="Liquid Night" Tag="liquid-night" />
+              <ComboBoxItem Content="Northern Lights" Tag="northern-lights" />
+              <ComboBoxItem Content="Porzellan Studio" Tag="porcelain-studio" />
+              <ComboBoxItem Content="Arcade Fire" Tag="arcade-fire" />
+              <ComboBoxItem Content="Klar &amp; kontrastreich · Dunkel" Tag="accessible-dark" />
+              <ComboBoxItem Content="Klar &amp; kontrastreich · Hell" Tag="accessible-light" />
+              <ComboBoxItem Content="Eigene Kombination" Tag="custom" />
+            </ComboBox>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,7,0">
+                <TextBlock Text="OBERFLÄCHENSTIL" Style="{StaticResource LabelStyle}" Margin="2,2,0,5" />
+                <ComboBox x:Name="StyleBox" SelectionChanged="ThemeAxis_SelectionChanged">
+                  <ComboBoxItem Content="Liquid Glass" Tag="liquid-glass" />
+                  <ComboBoxItem Content="Soft Studio" Tag="soft-studio" />
+                  <ComboBoxItem Content="Arcade Pixel" Tag="arcade-pixel" />
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                <TextBlock Text="FARBPALETTE" Style="{StaticResource LabelStyle}" Margin="2,2,0,5" />
+                <ComboBox x:Name="PaletteBox" SelectionChanged="ThemeAxis_SelectionChanged">
+                  <ComboBoxItem Content="Material Nacht" Tag="material-dark" />
+                  <ComboBoxItem Content="OLED Schwarz" Tag="oled-black" />
+                  <ComboBoxItem Content="Mitternachtsblau" Tag="midnight-blue" />
+                  <ComboBoxItem Content="Porzellan Hell" Tag="paper-light" />
+                  <ComboBoxItem Content="Drachenfeuer" Tag="dragonfire" />
+                  <ComboBoxItem Content="Hoher Kontrast Dunkel" Tag="contrast-dark" />
+                  <ComboBoxItem Content="Hoher Kontrast Hell" Tag="contrast-light" />
+                </ComboBox>
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="EIGENE AKZENTFARBE · OPTIONAL" Style="{StaticResource LabelStyle}" Margin="2,5,0,5" />
+            <TextBox x:Name="AccentBox" ToolTip="Hex-Farbe im Format #RRGGBB" TextChanged="AccentOverride_Changed" />
+            <TextBlock Text="Hexwert wie #8B7CFF. Die Vorschau prüft automatisch, ob Text und Fokus darauf lesbar bleiben." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="2,2,2,6" />
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,7,0">
+                <TextBlock Text="ATMOSPHÄRE" Style="{StaticResource LabelStyle}" Margin="2,2,0,5" />
+                <ComboBox x:Name="AtmosphereBox" SelectionChanged="ThemeAxis_SelectionChanged">
+                  <ComboBoxItem Content="Keine Atmosphäre" Tag="none" />
+                  <ComboBoxItem Content="Spielcover · weiches Licht" Tag="cover-ambient" />
+                  <ComboBoxItem Content="Aurora · kühle Lichtschleier" Tag="aurora" />
+                  <ComboBoxItem Content="Glut · warme Lichtschleier" Tag="ember" />
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                <TextBlock Text="INFORMATIONSDICHTE" Style="{StaticResource LabelStyle}" Margin="2,2,0,5" />
+                <ComboBox x:Name="DensityBox" SelectionChanged="ThemeAxis_SelectionChanged">
+                  <ComboBoxItem Content="Komfortabel" Tag="comfortable" />
+                  <ComboBoxItem Content="Kompakt" Tag="compact" />
+                </ComboBox>
+              </StackPanel>
+            </Grid>
+            <TextBlock x:Name="ThemeStatusText" Text="Vorschau aktiv · erst Speichern übernimmt diese Auswahl dauerhaft." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,4,2,10" />
+            <Border x:Name="ThemePreviewBorder" Background="{DynamicResource GlassRaisedBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="14">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="VORSCHAU · DEINE BIBLIOTHEK" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" />
+                  <TextBlock Text="Ein Stil. Deine Farben. Deine Atmosphäre." FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0" />
+                  <TextBlock Text="Der Inhalt bleibt lesbar, auch wenn du das Theme wechselst." FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Vorschau" IsHitTestVisible="False" Focusable="False" Background="{DynamicResource PrimaryBrush}" Foreground="{DynamicResource OnPrimaryBrush}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+              <Button Content="Standard wiederherstellen" Click="ResetTheme_Click" Margin="0,0,8,0" />
+              <Button Content="Theme importieren …" Click="ImportTheme_Click" Margin="0,0,8,0" />
+              <Button Content="Theme exportieren …" Click="ExportTheme_Click" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock Text="PERSÖNLICHE ZUGÄNGLICHKEIT" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16" Margin="0,0,0,12">
+          <StackPanel>
+            <CheckBox x:Name="HighContrastCheck" Content="Hoher Kontrast erzwingen · Dunkelmodus hat persönlichen Vorrang" Margin="0,0,0,8" Checked="Accessibility_Changed" Unchecked="Accessibility_Changed" />
+            <CheckBox x:Name="StrongFocusCheck" Content="Tastaturfokus deutlich hervorheben" Margin="0,0,0,8" Checked="Accessibility_Changed" Unchecked="Accessibility_Changed" />
+            <CheckBox x:Name="ReduceMotionCheck" Content="Bewegung reduzieren" Checked="Accessibility_Changed" Unchecked="Accessibility_Changed" />
+            <TextBlock Text="Diese persönlichen Einstellungen haben Vorrang vor Stil, Palette und Atmosphäre. Status bleibt zusätzlich durch Text oder Symbol erkennbar." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,10,0,0" />
+          </StackPanel>
+        </Border>
         <TextBlock Text="CONTROLLER" Style="{StaticResource LabelStyle}" />
-        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16" Margin="0,0,0,12">
           <StackPanel>
             <TextBlock Text="Overlay-Kurzbefehl" FontWeight="SemiBold" />
             <TextBlock x:Name="ChordText" Text="Noch nicht belegt" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12" />
@@ -37,7 +119,7 @@
         <TextBlock Text="Wird beim Start auf die ausgewählte options.txt angewendet. Minecraft muss beendet sein, damit das Spiel den neuen Wert beim nächsten Start übernimmt; vorhandene options.txt wird einmalig als .gaminghub.bak gesichert. Nicht-Minecraft-Spiele werden nicht verändert."
                    TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,6,2,12" />
         <TextBlock Text="MINECRAFT-FENSTER" Style="{StaticResource LabelStyle}" />
-        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16" Margin="0,0,0,12">
           <StackPanel>
             <CheckBox x:Name="BorderlessCheck" Content="Minecraft während einer Sitzung randlos auf die Anzeige vergrößern" />
             <TextBlock Text="Experimentell und standardmäßig aus: Entfernt den Fensterrahmen und füllt den aktuellen Monitor. Der vorherige Fensterrahmen und die Größe werden beim Spielende oder beim Beenden des Hubs wiederhergestellt. Wenn dein Modpack oder Overlay Probleme macht, ausgeschaltet lassen."
@@ -45,7 +127,7 @@
           </StackPanel>
         </Border>
         <TextBlock Text="UPDATES" Style="{StaticResource LabelStyle}" />
-        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16" Margin="0,0,0,12">
           <StackPanel>
             <TextBlock Text="Verfügbare Builds" FontWeight="SemiBold" />
             <ComboBox x:Name="BuildListBox" DisplayMemberPath="DisplayName" IsEnabled="False"
@@ -59,7 +141,7 @@
           </StackPanel>
         </Border>
         <TextBlock Text="OVERLAY-SCHNELLZUGRIFFE" Style="{StaticResource LabelStyle}" />
-        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16" Margin="0,0,0,12">
           <StackPanel>
             <TextBlock Text="Spotify-Ziel" FontWeight="SemiBold" />
             <TextBox x:Name="SpotifyLinkBox" />
@@ -70,7 +152,7 @@
           </StackPanel>
         </Border>
         <TextBlock Text="COVERBILDER" Style="{StaticResource LabelStyle}" />
-        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18" Padding="16" Margin="0,0,0,12">
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16" Margin="0,0,0,12">
           <StackPanel>
             <CheckBox x:Name="AutoArtworkCheck" Content="Fehlende Cover automatisch suchen und lokal speichern" />
             <TextBlock Text="Steam-Importe werden über ihre lokale App-ID abgefragt. Für andere Spiele wird der Spieltitel an die öffentliche Steam-Suche gesendet und nur bei exakt passendem Treffer ein Cover übernommen. Heruntergeladene Bilder bleiben auf diesem PC; ohne Treffer bleibt dein eigenes Cover/Fallback erhalten."

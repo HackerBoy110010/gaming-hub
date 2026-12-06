@@ -19,6 +19,7 @@ public sealed class LibraryItem
     // Stable local provider id used to avoid duplicate Steam/Epic imports.
     public string ExternalId { get; set; } = "";
     public string ArtworkPath { get; set; } = "";
+    public bool IsInstalled { get; set; } = true;
     public bool IsFavorite { get; set; }
     public bool IsHidden { get; set; }
     public long PlaySeconds { get; set; }
@@ -51,7 +52,19 @@ public sealed class LibraryItem
 
 public sealed class HubSettings
 {
-    public string Theme { get; set; } = "Material You";
+    // Palette is independent from UI material and atmosphere.
+    // Theme axes persist independently so users can mix a material, palette and ambience.
+    public string Theme { get; set; } = "Material You"; // legacy palette name, retained for settings migration
+    public string PresetId { get; set; } = "liquid-night";
+    public string UiStyle { get; set; } = "liquid-glass";
+    public string ColorPaletteId { get; set; } = "material-dark";
+    public string AccentOverride { get; set; } = "";
+    public string AtmosphereId { get; set; } = "cover-ambient";
+    public string Density { get; set; } = "comfortable";
+    public bool DynamicBackdrop { get; set; } = true;
+    public bool HighContrast { get; set; }
+    public bool ReduceMotion { get; set; }
+    public bool StrongFocus { get; set; } = true;
     // XInput Guide/Home button mask by default; users can replace it with a learned controller chord.
     public uint OverlayButtonMask { get; set; } = 0x0400;
     public bool BorderlessMinecraft { get; set; }

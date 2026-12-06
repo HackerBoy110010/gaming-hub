@@ -3,17 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Eintrag hinzufügen" Width="640" Height="760" WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" Background="{DynamicResource CanvasBrush}"
-        Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI">
+        Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource ThemeFontFamily}">
   <Grid Margin="28">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Margin="0,0,0,20">
       <TextBlock Text="Zur Bibliothek hinzufügen" FontSize="27" FontWeight="SemiBold" />
-      <TextBlock Text="Modrinth-Shortcut, Programm oder Medien-App – alles bleibt auf diesem PC." Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" />
+      <TextBlock Text="Installierte Titel und kommende Downloads an einem Ort sammeln." Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" />
     </StackPanel>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel>
         <TextBlock Text="NAME" Style="{StaticResource LabelStyle}" />
         <TextBox x:Name="NameBox" />
+        <TextBlock Text="BIBLIOTHEK" Style="{StaticResource LabelStyle}" />
+        <CheckBox x:Name="InstalledCheck" Content="Bereits installiert" IsChecked="True" Margin="2,4,0,8" />
+        <TextBlock Text="Deaktivieren, um einen eigenen Titel schon vor dem Download in deiner Sammlung zu führen." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,0,0,8" TextWrapping="Wrap" />
         <TextBlock Text="COVERBILD" Style="{StaticResource LabelStyle}" />
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

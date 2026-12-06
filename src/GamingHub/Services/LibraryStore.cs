@@ -37,7 +37,27 @@ public sealed class LibraryStore
         if (!File.Exists(SettingsPath)) return new HubSettings();
         try
         {
-            var settings = JsonSerializer.Deserialize<HubSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new HubSettings();
+            var json = File.ReadAllText(SettingsPath);
+            using var document = JsonDocument.Parse(json);
+            var settings = JsonSerializer.Deserialize<HubSettings>(json, JsonOptions) ?? new HubSettings();
+            // Migrate the former single-axis palette name without overwriting new theme choices.
+            var hasPaletteSelection = document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty(nameof(HubSettings.ColorPaletteId), out _);
+            if (!hasPaletteSelection)
+            {
+                settings.ColorPaletteId = settings.Theme switch
+                {
+                    "OLED" => "oled-black",
+                    "Nachtblau" => "midnight-blue",
+                    "Hell" => "paper-light",
+                    _ => "material-dark"
+                };
+                settings.AtmosphereId = settings.DynamicBackdrop ? "cover-ambient" : "none";
+                settings.PresetId = settings.Theme == "Material You" && settings.DynamicBackdrop ? "liquid-night" : "custom";
+            }
+            settings.UiStyle = ThemeEngine.NormalizeStyleId(settings.UiStyle);
+            settings.ColorPaletteId = ThemeEngine.NormalizePaletteId(settings.ColorPaletteId);
+            settings.AtmosphereId = ThemeEngine.NormalizeAtmosphereId(settings.AtmosphereId);
             // Older versions saved zero as the default; migrate that value to the Home/Guide shortcut.
             if (settings.OverlayButtonMask == 0) settings.OverlayButtonMask = 0x0400;
             return settings;

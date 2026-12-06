@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
+    <FontFamily x:Key="ThemeFontFamily">Segoe UI Variable Display, Segoe UI</FontFamily>
     <SolidColorBrush x:Key="CanvasBrush" Color="#101116" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="#191A22" />
     <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#23242E" />
@@ -14,10 +15,34 @@
     <SolidColorBrush x:Key="OutlineBrush" Color="#454650" />
     <SolidColorBrush x:Key="SuccessBrush" Color="#A9D4B2" />
     <SolidColorBrush x:Key="DangerBrush" Color="#FFB4AB" />
+    <SolidColorBrush x:Key="GlassSurfaceBrush" Color="#991B202A" />
+    <SolidColorBrush x:Key="GlassRaisedBrush" Color="#B8232B38" />
+    <SolidColorBrush x:Key="GlassStrokeBrush" Color="#66FFFFFF" />
+    <LinearGradientBrush x:Key="GlassSheenBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#30FFFFFF" Offset="0" />
+      <GradientStop Color="#08FFFFFF" Offset="0.42" />
+      <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="AtmosphereBrush" Color="#00000000" />
+    <CornerRadius x:Key="ButtonCornerRadius">16</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">24</CornerRadius>
+    <CornerRadius x:Key="WindowCornerRadius">30</CornerRadius>
+    <SolidColorBrush x:Key="GlassBadgeBrush" Color="#D9101116" />
+    <SolidColorBrush x:Key="ArtworkFallbackTextBrush" Color="#F0EDF6" />
+    <SolidColorBrush x:Key="BadgeTextBrush" Color="#F0EDF6" />
+    <LinearGradientBrush x:Key="ArtworkFallbackBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#4B3C6C" Offset="0" />
+      <GradientStop Color="#23242E" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BackdropScrimBrush" StartPoint="0,0" EndPoint="0.8,1">
+      <GradientStop Color="#68101420" Offset="0" />
+      <GradientStop Color="#30101520" Offset="0.48" />
+      <GradientStop Color="#A8090B12" Offset="1" />
+    </LinearGradientBrush>
 
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GlassRaisedBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="16,10" />
@@ -30,9 +55,12 @@
             <Border x:Name="Chrome" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="16" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    CornerRadius="{DynamicResource ButtonCornerRadius}" Padding="{TemplateBinding Padding}">
+              <Grid>
+                <Border Background="{DynamicResource GlassSheenBrush}" CornerRadius="{DynamicResource ButtonCornerRadius}" IsHitTestVisible="False" />
+                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">

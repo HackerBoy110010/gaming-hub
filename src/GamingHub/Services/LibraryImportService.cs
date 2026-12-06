@@ -6,9 +6,12 @@ using GamingHub.Models;
 
 namespace GamingHub.Services;
 
+public sealed record LibraryImportMatch(LibraryItem Existing, LibraryItem Installed);
+
 public sealed record LibraryImportResult(int SteamFound, int EpicFound, IReadOnlyList<LibraryItem> NewGames)
 {
     public int ExistingCount { get; init; }
+    public IReadOnlyList<LibraryImportMatch> ExistingMatches { get; init; } = [];
 }
 
 /// <summary>Imports locally installed titles from Steam and Epic Games Launcher manifests. No account or network data is used.</summary>
@@ -26,20 +29,34 @@ public sealed class LibraryImportService
         var epicFound = ScanEpic(candidates);
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var newGames = new List<LibraryItem>();
+        var matches = new List<LibraryImportMatch>();
         var existingCount = 0;
 
         foreach (var candidate in candidates)
         {
             if (!seenIds.Add(candidate.ExternalId)) continue;
-            var alreadyImported = existingItems.Any(item =>
+            var existing = existingItems.FirstOrDefault(item =>
                 string.Equals(item.ExternalId, candidate.ExternalId, StringComparison.OrdinalIgnoreCase) ||
                 (string.Equals(item.LaunchKind, "Uri", StringComparison.OrdinalIgnoreCase) &&
-                 string.Equals(item.Target?.Trim(), candidate.Target, StringComparison.OrdinalIgnoreCase)));
-            if (alreadyImported) { existingCount++; continue; }
+                 string.Equals(item.Target?.Trim(), candidate.Target, StringComparison.OrdinalIgnoreCase)) ||
+                (item.ExternalId.StartsWith("owned-list:", StringComparison.OrdinalIgnoreCase) &&
+                 string.Equals(item.Category, candidate.Category, StringComparison.OrdinalIgnoreCase) &&
+                 string.Equals(item.Name.Trim(), candidate.Name.Trim(), StringComparison.OrdinalIgnoreCase)));
+            if (existing is not null)
+            {
+                existingCount++;
+                if (existing.ExternalId.StartsWith("owned-list:", StringComparison.OrdinalIgnoreCase))
+                    matches.Add(new LibraryImportMatch(existing, candidate));
+                continue;
+            }
             newGames.Add(candidate);
         }
 
-        return new LibraryImportResult(steamFound, epicFound, newGames) { ExistingCount = existingCount };
+        return new LibraryImportResult(steamFound, epicFound, newGames)
+        {
+            ExistingCount = existingCount,
+            ExistingMatches = matches
+        };
     }
 
     private static int ScanSteam(List<LibraryItem> games)

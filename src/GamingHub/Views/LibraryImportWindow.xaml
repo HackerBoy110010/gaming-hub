@@ -1,0 +1,61 @@
+<Window x:Class="GamingHub.Views.LibraryImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bibliothek erweitern" Width="760" Height="720" WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize" MinWidth="650" MinHeight="600" Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource ThemeFontFamily}">
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,18">
+      <TextBlock Text="Deine ganze Bibliothek" FontSize="28" FontWeight="Bold" />
+      <TextBlock Text="Installierte Titel und deinen Besitzbestand zusammenführen — Titel ohne Installation bleiben sichtbar." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="STEAM · BESITZIMPORT" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" Padding="18" Margin="0,0,0,14">
+          <StackPanel>
+            <TextBlock Text="Spiele direkt über die Steam Web API abrufen" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Benötigt deine SteamID64 und einen Steam-Web-API-Schlüssel. Die Spieldetails deines Profils müssen öffentlich sein. Der Schlüssel wird nur für diesen Abruf verwendet, nicht gespeichert und direkt an api.steampowered.com gesendet." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,10" />
+            <TextBlock Text="STEAMID64 · 17 STELLEN" Style="{StaticResource LabelStyle}" Margin="2,4,0,5" />
+            <TextBox x:Name="SteamIdBox" MaxLength="17" ToolTip="Beispiel: 7656119…" />
+            <TextBlock Text="STEAM WEB API KEY" Style="{StaticResource LabelStyle}" Margin="2,10,0,5" />
+            <PasswordBox x:Name="ApiKeyBox" Padding="12,9" MinHeight="42" Background="{DynamicResource SurfaceRaisedBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" />
+            <Button x:Name="ImportSteamButton" Content="Steam-Besitzliste abrufen" Click="ImportSteam_Click" HorizontalAlignment="Left" Margin="0,12,0,0" Background="{DynamicResource PrimaryBrush}" Foreground="{DynamicResource OnPrimaryBrush}" />
+            <TextBlock Text="Importierte Spiele werden mit lokalen Installationsmanifesten abgeglichen. API-Schlüssel und SteamID werden nicht in Einstellungen oder Bibliothek übernommen." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" FontSize="11" Margin="2,9,2,0" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="EPIC &amp; ANDERE · BESITZLISTE" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" Padding="18" Margin="0,0,0,14">
+          <StackPanel>
+            <TextBlock Text="Liste nicht installierter Titel importieren" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Epic bietet keinen offiziellen öffentlichen Besitzlisten-Import. Nutze eine CSV-/TXT-Datei mit einem Spieletitel pro Zeile oder ein JSON-Array mit Titeln. Diese Einträge werden als nicht installiert angelegt; Epic-Installationen erkennt der lokale Scan." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,10" />
+            <TextBlock Text="BEREICH FÜR DIE TITEL" Style="{StaticResource LabelStyle}" Margin="2,4,0,5" />
+            <ComboBox x:Name="ListCategoryBox" SelectedIndex="0">
+              <ComboBoxItem Content="Epic Games" Tag="Epic Games" />
+              <ComboBoxItem Content="Steam" Tag="Steam" />
+              <ComboBoxItem Content="Spiele" Tag="Spiele" />
+              <ComboBoxItem Content="Emulation" Tag="Emulation" />
+            </ComboBox>
+            <Button Content="CSV-, TXT- oder JSON-Liste auswählen …" Click="ImportNameList_Click" HorizontalAlignment="Left" />
+            <TextBlock Text="JSON-Formate: ein Array mit Titeln oder ein Objekt mit einem games-Array. Unbekannte Datei-Inhalte werden nicht als Startbefehle ausgeführt." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" FontSize="11" Margin="2,9,2,0" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="LOKALER INSTALLATIONSSTATUS" Style="{StaticResource LabelStyle}" />
+        <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" Padding="18" Margin="0,0,0,12">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Launcher-Manifeste auf diesem PC lesen. Es wird kein Konto verbunden und keine Anfrage an Steam oder Epic gesendet." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <Button Grid.Column="1" Content="Installierte Titel finden" Click="ScanInstalled_Click" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+        <TextBlock x:Name="ImportStatusText" Text="Wähle eine Importmethode. Bereits vorhandene Titel werden nicht doppelt angelegt." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="3,2,3,12" />
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="Schließen" Click="Close_Click" />
+    </StackPanel>
+  </Grid>
+</Window>

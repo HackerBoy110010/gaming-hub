@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _items = _store.LoadLibrary();
         _settings = _store.LoadSettings();
-        ApplyTheme(_settings.Theme);
+        ApplyTheme(_settings);
         _overlay = new OverlayWindow();
         _overlay.SetQuickLinks(_settings.SpotifyQuickLink, _settings.DiscordVoiceChannelLink);
         _sessions = new SessionTracker(() => _store.SaveLibrary(_items), SetStatus);
@@ -109,9 +109,9 @@ public partial class MainWindow : Window
         foreach (var tab in CategoryPanel.Children.OfType<Button>())
         {
             var active = string.Equals(tab.Tag?.ToString(), _category, StringComparison.OrdinalIgnoreCase);
-            tab.Background = active ? new SolidColorBrush(Color.FromArgb(224, 245, 242, 255)) : new SolidColorBrush(Color.FromArgb(115, 26, 29, 40));
-            tab.Foreground = active ? new SolidColorBrush(Color.FromRgb(25, 25, 34)) : (Brush)FindResource("TextBrush");
-            tab.BorderBrush = active ? (Brush)FindResource("PrimaryBrush") : new SolidColorBrush(Color.FromArgb(70, 255, 255, 255));
+            tab.Background = active ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("GlassSurfaceBrush");
+            tab.Foreground = active ? (Brush)FindResource("OnPrimaryBrush") : (Brush)FindResource("TextBrush");
+            tab.BorderBrush = active ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("GlassStrokeBrush");
         }
         PageSubtitle.Text = $"{_category.ToUpperInvariant()}  ·  {filtered.Count} SPIEL{(filtered.Count == 1 ? "" : "E")}  ·  LOKAL AUF DIESEM PC";
         if (filtered.Count == 0)
@@ -123,8 +123,8 @@ public partial class MainWindow : Window
             var empty = new Border
             {
                 Width = 430, Height = 250, Margin = new Thickness(22), Padding = new Thickness(28),
-                CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromArgb(210, 22, 25, 35)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), BorderThickness = new Thickness(1)
+                CornerRadius = (CornerRadius)FindResource("WindowCornerRadius"), Background = (Brush)FindResource("GlassSurfaceBrush"),
+                BorderBrush = (Brush)FindResource("GlassStrokeBrush"), BorderThickness = new Thickness(1)
             };
             var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             panel.Children.Add(new TextBlock { Text = "Hier beginnt dein nächster Spielabend", FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextBrush") });
@@ -134,19 +134,18 @@ public partial class MainWindow : Window
             add.Click += AddGame_Click;
             panel.Children.Add(add);
             empty.Child = panel;
+            empty.HorizontalAlignment = HorizontalAlignment.Center;
             LibraryGrid.Children.Add(empty);
             return;
         }
 
-        LaunchSelectedButton.IsEnabled = true;
-        LibraryGrid.Children.Add(CarouselLeadingSpacer);
+        LaunchSelectedButton.IsEnabled = filtered[_selectedIndex].IsInstalled;
         foreach (var item in filtered)
         {
             var card = CreateCard(item);
             _cards.Add(card);
             LibraryGrid.Children.Add(card);
         }
-        LibraryGrid.Children.Add(CarouselTrailingSpacer);
         UpdateCarouselCentering();
         SetCardFocus();
     }
@@ -155,12 +154,14 @@ public partial class MainWindow : Window
     {
         var button = new Button
         {
-            Width = 360, Height = 230, Margin = new Thickness(12, 10, 12, 10), Padding = new Thickness(0),
-            Background = (Brush)FindResource("SurfaceRaisedBrush"), BorderBrush = (Brush)FindResource("OutlineBrush"),
+            Width = ThemeEngine.Resolve(_settings).Style.CardWidth * (_settings.Density == "compact" ? 0.92 : 1.0),
+            Height = ThemeEngine.Resolve(_settings).Style.CardHeight * (_settings.Density == "compact" ? 0.92 : 1.0),
+            Margin = new Thickness(8, 7, 8, 7), Padding = new Thickness(0),
+            Background = (Brush)FindResource("GlassRaisedBrush"), BorderBrush = (Brush)FindResource("GlassStrokeBrush"),
             BorderThickness = new Thickness(1), Tag = item, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch, Focusable = true, ToolTip = $"{item.Name} · {item.PlaytimeLabel} · A zum Starten"
         };
-        var frame = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromArgb(180, 23, 25, 35)), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), BorderThickness = new Thickness(1), ClipToBounds = true };
+        var frame = new Border { CornerRadius = (CornerRadius)FindResource("CardCornerRadius"), Background = (Brush)FindResource("GlassRaisedBrush"), BorderBrush = (Brush)FindResource("GlassStrokeBrush"), BorderThickness = new Thickness(1), ClipToBounds = true };
         var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -177,12 +178,13 @@ public partial class MainWindow : Window
             catch { AddArtworkFallback(art, item); }
         }
         else AddArtworkFallback(art, item);
+        var style = ThemeEngine.Resolve(_settings).Style;
         var category = new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(12), CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 5, 9, 5),
-            Background = new SolidColorBrush(Color.FromArgb(210, 16, 17, 22)),
-            Child = new TextBlock { Text = item.Category.ToUpperInvariant(), FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.White } };
+            Margin = new Thickness(12), CornerRadius = new CornerRadius(Math.Min(style.ButtonRadius, 10)), Padding = new Thickness(9, 5, 9, 5),
+            Background = (Brush)FindResource("GlassBadgeBrush"),
+            Child = new TextBlock { Text = item.Category.ToUpperInvariant(), FontSize = 9, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("BadgeTextBrush") } };
         art.Children.Add(category);
-        var favorite = new TextBlock { Text = item.IsFavorite ? "★" : "☆", FontSize = 20, Foreground = Brushes.White,
+        var favorite = new TextBlock { Text = item.IsFavorite ? "★" : "☆", FontSize = 20, Foreground = (Brush)FindResource("BadgeTextBrush"),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 12, 0) };
         art.Children.Add(favorite);
         layout.Children.Add(art);
@@ -192,10 +194,10 @@ public partial class MainWindow : Window
         var info = new StackPanel();
         info.Children.Add(new TextBlock { Text = item.Name, FontSize = 16, FontWeight = FontWeights.SemiBold,
             Foreground = (Brush)FindResource("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
-        info.Children.Add(new TextBlock { Text = item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet",
-            FontSize = 11, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 3, 0, 0) });
+        info.Children.Add(new TextBlock { Text = item.IsInstalled ? (item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet") : "Nicht installiert",
+            FontSize = 11, Foreground = item.IsInstalled ? (Brush)FindResource("MutedBrush") : (Brush)FindResource("PrimaryBrush"), Margin = new Thickness(0, 3, 0, 0) });
         detail.Children.Add(info);
-        var launch = new TextBlock { Text = "▶", FontSize = 15, Foreground = (Brush)FindResource("PrimaryBrush"),
+        var launch = new TextBlock { Text = item.IsInstalled ? "▶" : "＋", FontSize = 15, Foreground = (Brush)FindResource("PrimaryBrush"),
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
         Grid.SetColumn(launch, 1); detail.Children.Add(launch);
         Grid.SetRow(detail, 1); layout.Children.Add(detail);
@@ -204,12 +206,20 @@ public partial class MainWindow : Window
         var artworkCommand = new MenuItem { Header = string.IsNullOrWhiteSpace(item.ArtworkPath) ? "Eigenes Cover hinzufügen …" : "Coverbild ändern …", Tag = item };
         artworkCommand.Click += ChangeArtwork_Click;
         menu.Items.Add(artworkCommand);
+        var installStateCommand = new MenuItem
+        {
+            Header = item.IsInstalled ? "Als nicht installiert markieren" : "Als installiert markieren",
+            Tag = item,
+            IsEnabled = item.IsInstalled || !string.IsNullOrWhiteSpace(item.Target)
+        };
+        installStateCommand.Click += InstallState_Click;
+        menu.Items.Add(installStateCommand);
         menu.Items.Add(new Separator());
         var removeCommand = new MenuItem { Header = "Aus Bibliothek entfernen …", Tag = item };
         removeCommand.Click += RemoveGame_Click;
         menu.Items.Add(removeCommand);
         button.ContextMenu = menu;
-        button.Click += LaunchCard_Click;
+        button.Click += (_, _) => { _selectedIndex = _cards.IndexOf(button); SetCardFocus(); if (item.IsInstalled) LaunchItem(item); else SetStatus($"{item.Name} ist Teil deiner Bibliothek, aber nicht installiert."); };
         button.PreviewMouseLeftButtonDown += (_, _) => { _selectedIndex = _cards.IndexOf(button); SetCardFocus(); };
         button.GotKeyboardFocus += (_, _) => { var index = _cards.IndexOf(button); if (index >= 0) { _selectedIndex = index; SetCardFocus(); } };
         return button;
@@ -217,13 +227,12 @@ public partial class MainWindow : Window
 
     private void AddArtworkFallback(Grid art, LibraryItem item)
     {
-        art.Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#51436F"),
-            (Color)ColorConverter.ConvertFromString("#202B3C"), 35);
+        art.Background = (Brush)FindResource("ArtworkFallbackBrush");
         art.Children.Add(new TextBlock { Text = item.Initials, FontSize = 64, FontWeight = FontWeights.Black,
-            Foreground = new SolidColorBrush(Color.FromArgb(210, 238, 231, 255)),
+            Foreground = (Brush)FindResource("ArtworkFallbackTextBrush"),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         art.Children.Add(new TextBlock { Text = "COVER HINZUFÜGEN", FontSize = 9, FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255)),
+            Foreground = (Brush)FindResource("ArtworkFallbackTextBrush"),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 12) });
     }
 
@@ -260,24 +269,34 @@ public partial class MainWindow : Window
         {
             var selected = i == _selectedIndex;
             _cards[i].BorderBrush = selected ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("OutlineBrush");
-            _cards[i].BorderThickness = selected ? new Thickness(3) : new Thickness(1);
-            _cards[i].Opacity = selected ? 1 : 0.78;
+            _cards[i].BorderThickness = selected ? new Thickness(_settings.StrongFocus ? 3 : 2) : new Thickness(1);
+            _cards[i].Opacity = 1;
             _cards[i].RenderTransformOrigin = new Point(0.5, 0.5);
-            var scaleTransform = new ScaleTransform(0.83, 0.83);
+            var scaleTransform = new ScaleTransform(1.0, 1.0);
             _cards[i].RenderTransform = scaleTransform;
-            var targetScale = selected ? 1.12 : 0.78;
-            scaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(targetScale));
-            scaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(targetScale));
+            var targetScale = selected ? 1.025 : 1.0;
+            if (_settings.ReduceMotion)
+            {
+                scaleTransform.ScaleX = targetScale;
+                scaleTransform.ScaleY = targetScale;
+            }
+            else
+            {
+                scaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(targetScale));
+                scaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(targetScale));
+            }
             _cards[i].Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect
             {
-                Color = (Color)ColorConverter.ConvertFromString("#C9B8FF"), BlurRadius = 28, ShadowDepth = 0, Opacity = 0.58
+                Color = ((SolidColorBrush)FindResource("PrimaryBrush")).Color, BlurRadius = 28, ShadowDepth = 0, Opacity = 0.58
             } : null;
             Panel.SetZIndex(_cards[i], selected ? 2 : 1);
         }
         if (_cards.Count > 0 && _cards[_selectedIndex].Tag is LibraryItem item)
         {
             PageTitle.Text = item.Name;
-            SelectedMetaText.Text = $"{item.Category}   ·   {(item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet")}";
+            SelectedMetaText.Text = $"{item.Category}   ·   {(item.IsInstalled ? (item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet") : "Nicht installiert · in deiner Bibliothek")}";
+            LaunchSelectedButton.IsEnabled = item.IsInstalled;
+            LaunchSelectedButton.Content = item.IsInstalled ? "▶   JETZT SPIELEN" : "＋   NICHT INSTALLIERT";
             UpdateBackdrop(item);
             UpdateCarouselCentering();
         }
@@ -287,16 +306,12 @@ public partial class MainWindow : Window
 
     private void UpdateCarouselCentering()
     {
-        if (_cards.Count == 0 || CarouselScroller.ActualWidth <= 0) return;
-        const double cardStride = 384;
-        var sideSpace = Math.Max(0, (CarouselScroller.ActualWidth - cardStride) / 2);
-        CarouselLeadingSpacer.Width = sideSpace;
-        CarouselTrailingSpacer.Width = sideSpace;
+        if (_cards.Count == 0) return;
         var selected = _selectedIndex;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            if (_selectedIndex == selected && CarouselScroller.ActualWidth > 0)
-                CarouselScroller.ScrollToHorizontalOffset(selected * cardStride);
+            if (_selectedIndex == selected && _cards.Count > selected)
+                _cards[selected].BringIntoView();
         }));
     }
 
@@ -311,7 +326,11 @@ public partial class MainWindow : Window
         BackdropImage.BeginAnimation(UIElement.OpacityProperty, null);
         try
         {
-            if (string.IsNullOrWhiteSpace(item.ArtworkPath) || !File.Exists(item.ArtworkPath))
+            var theme = ThemeEngine.Resolve(_settings);
+            BackdropImage.Effect = theme.Style.BackdropBlur > 0 && !_settings.HighContrast
+                ? new System.Windows.Media.Effects.BlurEffect { Radius = theme.Style.BackdropBlur } : null;
+            if (theme.AtmosphereId != "cover-ambient" || !_settings.DynamicBackdrop || _settings.HighContrast ||
+                string.IsNullOrWhiteSpace(item.ArtworkPath) || !File.Exists(item.ArtworkPath))
             {
                 BackdropImage.Source = null;
                 BackdropImage.Opacity = 0.48;
@@ -326,8 +345,9 @@ public partial class MainWindow : Window
             bitmap.Freeze();
             BackdropImage.Source = bitmap;
             BackdropImage.Opacity = 0;
-            BackdropImage.BeginAnimation(UIElement.OpacityProperty,
-                new System.Windows.Media.Animation.DoubleAnimation(0.48, TimeSpan.FromMilliseconds(360)));
+            if (_settings.ReduceMotion) BackdropImage.Opacity = 0.48;
+            else BackdropImage.BeginAnimation(UIElement.OpacityProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0.40, TimeSpan.FromMilliseconds(360)));
         }
         catch { BackdropImage.Source = null; BackdropImage.Opacity = 0.48; }
     }
@@ -340,6 +360,15 @@ public partial class MainWindow : Window
     private void RemoveGame_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { Tag: LibraryItem item }) RemoveGame(item);
+    }
+
+    private void InstallState_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: LibraryItem item }) return;
+        item.IsInstalled = !item.IsInstalled;
+        _store.SaveLibrary(_items);
+        RenderLibrary();
+        SetStatus(item.IsInstalled ? $"{item.Name} als installiert markiert." : $"{item.Name} bleibt in deiner Sammlung und ist als nicht installiert markiert.");
     }
 
     private void RemoveGameSelected()
@@ -370,6 +399,11 @@ public partial class MainWindow : Window
 
     private void LaunchItem(LibraryItem item)
     {
+        if (!item.IsInstalled)
+        {
+            SetStatus($"{item.Name} gehört zu deiner Bibliothek, ist aber nicht installiert.");
+            return;
+        }
         try
         {
             var gameScaleStatus = _minecraftOptions.ApplyGuiScale(item, _settings.MinecraftGuiScale);
@@ -425,50 +459,121 @@ public partial class MainWindow : Window
         _dialogOpen = true;
         try
         {
+            var installed = _libraryImporter.ScanInstalledGames([]).NewGames;
+            var dialog = new LibraryImportWindow(_items, installed) { Owner = this };
+            if (dialog.ShowDialog() != true) return;
+            if (dialog.LocalScanRequested)
+            {
+                ImportInstalledLibraries();
+                return;
+            }
+
+            if (dialog.SteamResult is { } steam)
+            {
+                foreach (var link in steam.ExistingLinks)
+                {
+                    link.Existing.ExternalId = $"steam:{link.AppId}";
+                    link.Existing.Target = $"steam://rungameid/{link.AppId}";
+                    link.Existing.LaunchKind = "Uri";
+                    link.Existing.Category = "Steam";
+                    link.Existing.IsInstalled = link.IsInstalled;
+                }
+                foreach (var item in _items.Where(x => x.ExternalId.StartsWith("steam:", StringComparison.OrdinalIgnoreCase) &&
+                             steam.OwnedExternalIds.Contains(x.ExternalId)))
+                    item.IsInstalled = steam.InstalledExternalIds.Contains(item.ExternalId);
+            }
+
+            var added = dialog.ImportedGames;
+            if (added.Count == 0)
+            {
+                _store.SaveLibrary(_items);
+                RenderLibrary();
+                UpdateSummary();
+                SetStatus("Deine Bibliothek wurde mit der Besitzliste abgeglichen. Es gab keine neuen Titel.");
+                return;
+            }
+
+            _items.AddRange(added);
+            _store.SaveLibrary(_items);
+            _category = "Alle";
+            _selectedIndex = 0;
+            RenderLibrary();
+            UpdateSummary();
+            var notInstalled = added.Count(x => !x.IsInstalled);
+            SetStatus($"{added.Count} Titel importiert, davon {notInstalled} nicht installiert. Cover werden im Hintergrund gesucht.");
+            if (_settings.AutoDownloadArtwork) _ = RefreshAutomaticArtworkAsync(added);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Die Bibliothek konnte nicht importiert werden: {ex.Message}",
+                "Bibliothek importieren", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _dialogOpen = false; }
+    }
+
+    private void ImportInstalledLibraries()
+    {
+        try
+        {
             var result = _libraryImporter.ScanInstalledGames(_items);
-            if (result.NewGames.Count == 0)
+            if (result.NewGames.Count == 0 && result.ExistingMatches.Count == 0)
             {
                 var message = result.SteamFound + result.EpicFound == 0
-                    ? "Keine lokal installierten Steam- oder Epic-Spiele gefunden. Installierte Spiele werden aus den lokalen Launcher-Dateien gelesen; es wird kein Konto verbunden."
-                    : $"{result.SteamFound} Steam- und {result.EpicFound} Epic-Spiele gefunden, aber sie sind bereits in deiner Hub-Bibliothek. Es gibt nichts Neues zu importieren.";
-                MessageBox.Show(this, message, "Steam & Epic importieren", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ? "Keine lokal installierten Steam- oder Epic-Spiele gefunden. Der lokale Scan liest Launcher-Dateien; es wird kein Konto verbunden."
+                    : $"{result.SteamFound} Steam- und {result.EpicFound} Epic-Spiele gefunden, aber sie sind bereits verknüpft. Es gibt nichts zu aktualisieren.";
+                MessageBox.Show(this, message, "Installierte Titel finden", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var answer = MessageBox.Show(this,
-                $"Gefunden: {result.SteamFound} Steam- und {result.EpicFound} Epic-Spiele. Davon {result.NewGames.Count} noch nicht importiert.\n\nAlle neuen lokal installierten Spiele zur Hub-Bibliothek hinzufügen?",
-                "Steam & Epic importieren", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                $"Lokal gefunden: {result.SteamFound} Steam- und {result.EpicFound} Epic-Titel.\n" +
+                $"{result.NewGames.Count} neue Einträge und {result.ExistingMatches.Count} vorhandene Besitzlisteneinträge können verknüpft werden.\n\nFortfahren?",
+                "Installierte Titel finden", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
 
+            foreach (var match in result.ExistingMatches)
+            {
+                match.Existing.LaunchKind = match.Installed.LaunchKind;
+                match.Existing.Target = match.Installed.Target;
+                match.Existing.ExternalId = match.Installed.ExternalId;
+                match.Existing.IsInstalled = true;
+            }
             _items.AddRange(result.NewGames);
             _store.SaveLibrary(_items);
             _category = "Alle";
             _selectedIndex = 0;
             RenderLibrary();
             UpdateSummary();
-            SetStatus($"{result.NewGames.Count} Steam-/Epic-Spiele importiert. Cover werden im Hintergrund gesucht.");
+            var totalAdded = result.NewGames.Count + result.ExistingMatches.Count;
+            SetStatus($"{totalAdded} installierte Launcher-Titel hinzugefügt oder verknüpft.");
             if (_settings.AutoDownloadArtwork) _ = RefreshAutomaticArtworkAsync(result.NewGames);
         }
         catch (Exception ex)
         {
             MessageBox.Show(this, $"Die lokalen Launcher-Bibliotheken konnten nicht gelesen werden: {ex.Message}",
-                "Steam & Epic importieren", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Installierte Titel finden", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
-        finally { _dialogOpen = false; }
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         _dialogOpen = true;
+        var savedSettings = _settings;
         try
         {
-            var dialog = new SettingsWindow(_settings, _store.DataFolder, _controller) { Owner = this };
+            var dialog = new SettingsWindow(_settings, _store.DataFolder, _controller, preview =>
+            {
+                _settings = preview;
+                ApplyTheme(preview);
+                RenderLibrary();
+            }) { Owner = this };
             if (dialog.ShowDialog() == true)
             {
                 var wasArtworkEnabled = _settings.AutoDownloadArtwork;
                 _settings = dialog.Settings;
                 _store.SaveSettings(_settings);
-                ApplyTheme(_settings.Theme);
+                ApplyTheme(_settings);
+                RenderLibrary();
                 ApplyUiScaleLayout();
                 _overlay?.SetUiScale(_settings.UiScale);
                 _overlay?.SetQuickLinks(_settings.SpotifyQuickLink, _settings.DiscordVoiceChannelLink);
@@ -480,6 +585,13 @@ public partial class MainWindow : Window
                 }
                 if (!wasArtworkEnabled && _settings.AutoDownloadArtwork)
                     _ = RefreshAutomaticArtworkAsync(_items.ToList());
+            }
+            else
+            {
+                _settings = savedSettings;
+                ApplyTheme(_settings);
+                RenderLibrary();
+                ApplyUiScaleLayout();
             }
         }
         finally { _dialogOpen = false; }
@@ -761,7 +873,7 @@ public partial class MainWindow : Window
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             return;
         }
-        if (_cards.Count > 0) LaunchItem((LibraryItem)_cards[_selectedIndex].Tag);
+        if (_cards.Count > 0 && _cards[_selectedIndex].Tag is LibraryItem selected && selected.IsInstalled) LaunchItem(selected);
     }
 
     private bool HandleScaleChord(PadState state)
@@ -863,20 +975,78 @@ public partial class MainWindow : Window
         UpdateSummary();
     }
 
-    private void ApplyTheme(string theme)
+    private void ApplyTheme(HubSettings settings)
     {
-        var values = theme switch
+        var resolved = ThemeEngine.Resolve(settings);
+        var palette = resolved.Palette;
+        static Color ColorOf(string value) => (Color)ColorConverter.ConvertFromString(value);
+        static SolidColorBrush BrushOf(string value, byte alpha = 255)
         {
-            "OLED" => new[] { "#000000", "#101014", "#1C1C22", "#D0BCFF", "#493A66", "#231A32", "#FFFFFF", "#BDB8C8", "#45454F" },
-            "Nachtblau" => new[] { "#0B1019", "#141C29", "#1C2A3B", "#A9C7FF", "#344B72", "#17243A", "#EDF3FF", "#B4C1D6", "#39485D" },
-            "Hell" => new[] { "#F6F1F8", "#F0EAF3", "#E7DFF0", "#604B7A", "#E3D5F7", "#F0E6FF", "#211B26", "#625B68", "#C9C0CF" },
-            _ => new[] { "#101116", "#191A22", "#23242E", "#D5C4FF", "#4B3C6C", "#241A35", "#F0EDF6", "#B9B5C4", "#454650" }
-        };
-        var keys = new[] { "CanvasBrush", "SurfaceBrush", "SurfaceRaisedBrush", "PrimaryBrush", "PrimaryContainerBrush", "OnPrimaryBrush", "TextBrush", "MutedBrush", "OutlineBrush" };
-        for (var i = 0; i < keys.Length; i++)
-        {
-            var color = (Color)ColorConverter.ConvertFromString(values[i]);
-            Application.Current.Resources[keys[i]] = new SolidColorBrush(color);
+            var color = ColorOf(value);
+            color.A = alpha;
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
         }
+
+        Application.Current.Resources["CanvasBrush"] = BrushOf(palette.Canvas);
+        Application.Current.Resources["SurfaceBrush"] = BrushOf(palette.Surface);
+        Application.Current.Resources["SurfaceRaisedBrush"] = BrushOf(palette.Raised);
+        Application.Current.Resources["PrimaryBrush"] = BrushOf(palette.Accent);
+        Application.Current.Resources["PrimaryContainerBrush"] = BrushOf(palette.AccentContainer);
+        Application.Current.Resources["OnPrimaryBrush"] = BrushOf(palette.OnAccent);
+        Application.Current.Resources["TextBrush"] = BrushOf(palette.Text);
+        Application.Current.Resources["MutedBrush"] = BrushOf(palette.Muted);
+        Application.Current.Resources["OutlineBrush"] = BrushOf(palette.Outline);
+        Application.Current.Resources["SuccessBrush"] = BrushOf(palette.Success);
+        Application.Current.Resources["DangerBrush"] = BrushOf(palette.Danger);
+
+        var highContrast = settings.HighContrast || palette.Id.StartsWith("contrast-", StringComparison.Ordinal);
+        var glass = resolved.Style.GlassMaterial && !highContrast;
+        Application.Current.Resources["GlassSurfaceBrush"] = BrushOf(palette.Surface, glass ? (byte)0xC4 : (byte)255);
+        Application.Current.Resources["GlassRaisedBrush"] = BrushOf(palette.Raised, glass ? (byte)0xE8 : (byte)255);
+        Application.Current.Resources["GlassStrokeBrush"] = BrushOf(glass ? "#FFFFFF" : palette.Outline, glass ? (byte)0x9A : (byte)255);
+        Application.Current.Resources["GlassSheenBrush"] = glass
+            ? new LinearGradientBrush(Color.FromArgb(0x38, 255, 255, 255), Color.FromArgb(0x00, 255, 255, 255), 35)
+            : new SolidColorBrush(Color.FromArgb(0, 255, 255, 255));
+        Application.Current.Resources["ButtonCornerRadius"] = new CornerRadius(resolved.Style.ButtonRadius);
+        Application.Current.Resources["CardCornerRadius"] = new CornerRadius(resolved.Style.CardRadius);
+        Application.Current.Resources["WindowCornerRadius"] = new CornerRadius(resolved.Style.WindowRadius);
+        Application.Current.Resources["GlassBadgeBrush"] = BrushOf(palette.Canvas, glass ? (byte)0xE8 : (byte)255);
+        Application.Current.Resources["BadgeTextBrush"] = BrushOf(palette.Text);
+        Application.Current.Resources["ArtworkFallbackTextBrush"] = BrushOf(palette.Text, 0xF0);
+        Application.Current.Resources["ArtworkFallbackBrush"] = new LinearGradientBrush(ColorOf(palette.AccentContainer), ColorOf(palette.Raised), 35);
+        Application.Current.Resources["BackdropScrimBrush"] = CreateScrim(palette.Canvas, highContrast);
+        Application.Current.Resources["AtmosphereBrush"] = CreateAtmosphereBrush(resolved.Atmosphere, highContrast);
+        var themeFont = new FontFamily(resolved.Style.BodyFont);
+        Application.Current.Resources["ThemeFontFamily"] = themeFont;
+        RootLayout.FontFamily = themeFont;
+        LibraryGrid.ItemWidth = resolved.Style.CardWidth * (resolved.Density == "compact" ? 0.92 : 1.0) + 16;
+        LibraryGrid.ItemHeight = resolved.Style.CardHeight * (resolved.Density == "compact" ? 0.92 : 1.0) + 14;
+    }
+
+    private static Brush CreateScrim(string canvasHex, bool highContrast)
+    {
+        var canvas = (Color)ColorConverter.ConvertFromString(canvasHex);
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0), EndPoint = new Point(0.8, 1)
+        };
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(highContrast ? (byte)0xE8 : (byte)0x54, canvas.R, canvas.G, canvas.B), 0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(highContrast ? (byte)0xF8 : (byte)0xB8, canvas.R, canvas.G, canvas.B), 1));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Brush CreateAtmosphereBrush(AtmosphereDefinition atmosphere, bool highContrast)
+    {
+        if (highContrast || atmosphere.Id == "none" || atmosphere.UsesCoverArtwork)
+            return new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(atmosphere.Start), 0));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(atmosphere.Middle), 0.52));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(atmosphere.End), 1));
+        brush.Freeze();
+        return brush;
     }
 }

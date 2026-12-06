@@ -104,9 +104,9 @@ public partial class AddGameWindow : Window
         var name = NameBox.Text.Trim();
         var target = TargetBox.Text.Trim();
         var kind = (KindBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Shortcut";
-        if (name.Length == 0 || target.Length == 0)
+        if (name.Length == 0 || (target.Length == 0 && InstalledCheck.IsChecked == true))
         {
-            MessageBox.Show(this, "Bitte Namen und Startziel ausfüllen.", "Eintrag unvollständig", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Bitte einen Namen angeben. Für installierte Titel ist zusätzlich ein Startziel erforderlich.", "Eintrag unvollständig", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var category = (CategoryBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Spiele";
@@ -116,6 +116,7 @@ public partial class AddGameWindow : Window
             {
                 Name = name,
                 Category = category,
+                IsInstalled = InstalledCheck.IsChecked == true,
                 LaunchKind = kind,
                 Target = target,
                 Arguments = ArgumentsBox.Text.Trim(),
