@@ -49,8 +49,8 @@ public sealed class LibraryItem
 public sealed class HubSettings
 {
     public string Theme { get; set; } = "Material You";
-    // XInput button mask. 0 means no controller shortcut assigned.
-    public uint OverlayButtonMask { get; set; }
+    // XInput Guide/Home button mask by default; users can replace it with a learned controller chord.
+    public uint OverlayButtonMask { get; set; } = 0x0400;
     public bool BorderlessMinecraft { get; set; }
     public double UiScale { get; set; } = 1.4;
     // Minecraft Java guiScale option: 0 keeps the game's current value; 1..4 are per-instance options.

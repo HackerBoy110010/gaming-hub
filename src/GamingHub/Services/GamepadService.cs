@@ -57,7 +57,8 @@ public sealed class GamepadService : IDisposable
             _directInput ??= DInput.DirectInput8Create();
             foreach (var instance in _directInput.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly))
             {
-                if (instance.Type is not (DeviceType.Gamepad or DeviceType.Joystick)) continue;
+                // Some Switch-mode HID pads report as a generic game-control device rather than a
+                // DirectInput Gamepad/Joystick. Try the joystick format for every attached game-control device.
                 try
                 {
                     var device = _directInput.CreateDevice(instance.InstanceGuid);
@@ -143,10 +144,16 @@ public sealed class GamepadService : IDisposable
         var result = PadButtons.None;
         if (source is not null)
         {
-            // Standard DirectInput gamepad order: face buttons, shoulders, Back/Start, stick clicks.
+            // Map common DirectInput controls first and retain extra HID buttons so the user can
+            // learn non-standard Switch/Firefly controls without guessing their device-specific order.
             PadButtons[] map = [PadButtons.A, PadButtons.B, PadButtons.X, PadButtons.Y,
                 PadButtons.LeftShoulder, PadButtons.RightShoulder, PadButtons.Back, PadButtons.Start,
-                PadButtons.LeftThumb, PadButtons.RightThumb];
+                PadButtons.LeftThumb, PadButtons.RightThumb,
+                PadButtons.DirectInputButton11, PadButtons.DirectInputButton12, PadButtons.DirectInputButton13,
+                PadButtons.DirectInputButton14, PadButtons.DirectInputButton15, PadButtons.DirectInputButton16,
+                PadButtons.DirectInputButton17, PadButtons.DirectInputButton18, PadButtons.DirectInputButton19,
+                PadButtons.DirectInputButton20, PadButtons.DirectInputButton21, PadButtons.DirectInputButton22,
+                PadButtons.DirectInputButton23, PadButtons.DirectInputButton24];
             for (var i = 0; i < Math.Min(source.Length, map.Length); i++)
                 if (source[i]) result |= map[i];
         }

@@ -35,7 +35,13 @@ public sealed class LibraryStore
     {
         Directory.CreateDirectory(_folder);
         if (!File.Exists(SettingsPath)) return new HubSettings();
-        try { return JsonSerializer.Deserialize<HubSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new HubSettings(); }
+        try
+        {
+            var settings = JsonSerializer.Deserialize<HubSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new HubSettings();
+            // Older versions saved zero as the default; migrate that value to the Home/Guide shortcut.
+            if (settings.OverlayButtonMask == 0) settings.OverlayButtonMask = 0x0400;
+            return settings;
+        }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return new HubSettings(); }
     }
 
