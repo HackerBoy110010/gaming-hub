@@ -105,13 +105,13 @@ public partial class SettingsWindow : Window
         finally
         {
             CheckBuildsButton.IsEnabled = true;
-            UpdateInstallButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
+            InstallBuildButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
         }
     }
 
     private void BuildList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        UpdateInstallButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
+        InstallBuildButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
     }
 
     private async void InstallBuild_Click(object sender, RoutedEventArgs e)
@@ -124,7 +124,7 @@ public partial class SettingsWindow : Window
 
         CheckBuildsButton.IsEnabled = false;
         BuildListBox.IsEnabled = false;
-        UpdateInstallButton.IsEnabled = false;
+        InstallBuildButton.IsEnabled = false;
         try
         {
             var progress = new Progress<string>(message => UpdateStatusText.Text = message);
@@ -140,7 +140,7 @@ public partial class SettingsWindow : Window
             UpdateStatusText.Text = $"Update fehlgeschlagen: {ex.Message}";
             CheckBuildsButton.IsEnabled = true;
             BuildListBox.IsEnabled = true;
-            UpdateInstallButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
+            InstallBuildButton.IsEnabled = BuildListBox.SelectedItem is AvailableBuild selected && !selected.IsCurrent;
         }
     }
 
