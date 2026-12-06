@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using GamingHub.Models;
 using GamingHub.Services;
 using GamingHub.Views;
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
         _settings = _store.LoadSettings();
         ApplyTheme(_settings.Theme);
         _overlay = new OverlayWindow();
+        _overlay.SetQuickLinks(_settings.SpotifyQuickLink, _settings.DiscordVoiceChannelLink);
         _sessions = new SessionTracker(() => _store.SaveLibrary(_items), SetStatus);
         _windowMode = new BorderlessWindowManager(SetStatus);
         _inputTimer.Tick += InputTimer_Tick;
@@ -105,7 +107,7 @@ public partial class MainWindow : Window
         };
         PageSubtitle.Text = filtered.Count == 0
             ? "Hier ist noch Platz für deine Spiele und Launcher."
-            : $"{filtered.Count} Eintrag{(filtered.Count == 1 ? "" : "e")} · lokal auf diesem PC";
+            : $"{filtered.Count} Eintrag{(filtered.Count == 1 ? "" : "e")} · lokal auf diesem PC · Rechtsklick auf eine Karte für Coveroptionen";
 
         if (filtered.Count == 0)
         {
@@ -140,49 +142,98 @@ public partial class MainWindow : Window
     {
         var button = new Button
         {
-            Width = 258, Height = 188, Margin = new Thickness(9), Padding = new Thickness(0),
+            Width = 270, Height = 258, Margin = new Thickness(10), Padding = new Thickness(0),
             Background = (Brush)FindResource("SurfaceRaisedBrush"), BorderBrush = (Brush)FindResource("OutlineBrush"),
             BorderThickness = new Thickness(1), Tag = item, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch, Focusable = true
+            VerticalContentAlignment = VerticalAlignment.Stretch, Focusable = true, ToolTip = $"{item.Name} · {item.PlaytimeLabel} · A zum Starten"
         };
-        var outer = new Border { CornerRadius = new CornerRadius(23), Padding = new Thickness(17), Background = (Brush)FindResource("SurfaceRaisedBrush") };
+        var frame = new Border { CornerRadius = new CornerRadius(22), Background = (Brush)FindResource("SurfaceRaisedBrush"), ClipToBounds = true };
         var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        var top = new Grid();
-        var icon = new Border { Width = 58, Height = 58, CornerRadius = new CornerRadius(20), Background = (Brush)FindResource("PrimaryContainerBrush"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        icon.Child = new TextBlock { Text = item.Initials, Foreground = (Brush)FindResource("PrimaryBrush"), FontSize = 19, FontWeight = FontWeights.Bold,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        top.Children.Add(icon);
-        var favorite = new TextBlock { Text = item.IsFavorite ? "★" : "", FontSize = 18, Foreground = (Brush)FindResource("PrimaryBrush"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
-        top.Children.Add(favorite);
-        var category = new TextBlock { Text = item.Category.ToUpperInvariant(), FontSize = 10,
-            Foreground = (Brush)FindResource("MutedBrush"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
-        top.Children.Add(category);
-        layout.Children.Add(top);
-
-        var detail = new StackPanel { Margin = new Thickness(0, 13, 0, 0) };
-        Grid.SetRow(detail, 1);
-        detail.Children.Add(new TextBlock { Text = item.Name, FontSize = 17, FontWeight = FontWeights.SemiBold,
+        var art = new Grid { ClipToBounds = true };
+        if (!string.IsNullOrWhiteSpace(item.ArtworkPath) && File.Exists(item.ArtworkPath))
+        {
+            try
+            {
+                var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                bitmap.BeginInit(); bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bitmap.UriSource = new Uri(item.ArtworkPath, UriKind.Absolute); bitmap.DecodePixelWidth = 600; bitmap.EndInit(); bitmap.Freeze();
+                art.Children.Add(new Image { Source = bitmap, Stretch = Stretch.UniformToFill });
+            }
+            catch { AddArtworkFallback(art, item); }
+        }
+        else AddArtworkFallback(art, item);
+        var category = new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(12), CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 5),
+            Background = new SolidColorBrush(Color.FromArgb(210, 16, 17, 22)),
+            Child = new TextBlock { Text = item.Category.ToUpperInvariant(), FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.White } };
+        art.Children.Add(category);
+        var favorite = new TextBlock { Text = item.IsFavorite ? "★" : "☆", FontSize = 20, Foreground = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 12, 0) };
+        art.Children.Add(favorite);
+        layout.Children.Add(art);
+        var detail = new Grid { Margin = new Thickness(15, 12, 15, 13) };
+        detail.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        detail.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var info = new StackPanel();
+        info.Children.Add(new TextBlock { Text = item.Name, FontSize = 16, FontWeight = FontWeights.SemiBold,
             Foreground = (Brush)FindResource("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
-        detail.Children.Add(new TextBlock { Text = item.PlaySeconds > 0 ? item.PlaytimeLabel : item.LaunchKind switch { "Uri" => "App-Link", "Shortcut" => "Windows-Verknüpfung", _ => "Programm" },
-            FontSize = 12, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 3, 0, 0) });
-        layout.Children.Add(detail);
-        outer.Child = layout;
-        button.Content = outer;
+        info.Children.Add(new TextBlock { Text = item.PlaySeconds > 0 ? item.PlaytimeLabel : "Noch nicht gestartet",
+            FontSize = 11, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 3, 0, 0) });
+        detail.Children.Add(info);
+        var launch = new TextBlock { Text = "▶", FontSize = 15, Foreground = (Brush)FindResource("PrimaryBrush"),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        Grid.SetColumn(launch, 1); detail.Children.Add(launch);
+        Grid.SetRow(detail, 1); layout.Children.Add(detail);
+        frame.Child = layout; button.Content = frame;
+        var menu = new ContextMenu();
+        var artworkCommand = new MenuItem { Header = "Coverbild auswählen …", Tag = item };
+        artworkCommand.Click += ChangeArtwork_Click;
+        menu.Items.Add(artworkCommand);
+        button.ContextMenu = menu;
         button.Click += LaunchCard_Click;
-        button.PreviewMouseLeftButtonDown += (_, _) =>
-        {
-            _selectedIndex = _cards.IndexOf(button);
-            SetCardFocus();
-        };
-        button.GotKeyboardFocus += (_, _) =>
-        {
-            var index = _cards.IndexOf(button);
-            if (index >= 0) { _selectedIndex = index; SetCardFocus(); }
-        };
+        button.PreviewMouseLeftButtonDown += (_, _) => { _selectedIndex = _cards.IndexOf(button); SetCardFocus(); };
+        button.GotKeyboardFocus += (_, _) => { var index = _cards.IndexOf(button); if (index >= 0) { _selectedIndex = index; SetCardFocus(); } };
         return button;
+    }
+
+    private void AddArtworkFallback(Grid art, LibraryItem item)
+    {
+        art.Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#51436F"),
+            (Color)ColorConverter.ConvertFromString("#202B3C"), 35);
+        art.Children.Add(new TextBlock { Text = item.Initials, FontSize = 64, FontWeight = FontWeights.Black,
+            Foreground = new SolidColorBrush(Color.FromArgb(210, 238, 231, 255)),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        art.Children.Add(new TextBlock { Text = "COVER HINZUFÜGEN", FontSize = 9, FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255)),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 12) });
+    }
+
+    private void ChangeArtwork_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: LibraryItem item }) return;
+        var dialog = new OpenFileDialog
+        {
+            Title = $"Coverbild für {item.Name} auswählen",
+            Filter = "Bilder (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Alle Dateien (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var extension = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+            if (extension is not (".jpg" or ".jpeg" or ".png" or ".bmp"))
+                throw new InvalidDataException("Bitte ein JPG-, PNG- oder BMP-Bild auswählen.");
+            var folder = Path.Combine(_store.DataFolder, "Artwork");
+            Directory.CreateDirectory(folder);
+            item.ArtworkPath = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
+            File.Copy(dialog.FileName, item.ArtworkPath);
+            _store.SaveLibrary(_items);
+            RenderLibrary();
+            SetStatus($"Coverbild für {item.Name} lokal gespeichert.");
+        }
+        catch (Exception ex) { SetStatus($"Coverbild konnte nicht gespeichert werden: {ex.Message}"); }
     }
 
     private void SetCardFocus()
@@ -236,7 +287,7 @@ public partial class MainWindow : Window
         _dialogOpen = true;
         try
         {
-            var dialog = new AddGameWindow { Owner = this };
+            var dialog = new AddGameWindow(_store.DataFolder) { Owner = this };
             if (dialog.ShowDialog() == true && dialog.Result is { } item)
             {
                 _items.Add(item);
@@ -299,6 +350,7 @@ public partial class MainWindow : Window
                 ApplyTheme(_settings.Theme);
                 ApplyUiScaleLayout();
                 _overlay?.SetUiScale(_settings.UiScale);
+                _overlay?.SetQuickLinks(_settings.SpotifyQuickLink, _settings.DiscordVoiceChannelLink);
                 SetStatus("Einstellungen gespeichert.");
                 if (!string.IsNullOrWhiteSpace(dialog.PreparedUpdateDirectory))
                 {
@@ -359,8 +411,8 @@ public partial class MainWindow : Window
         SetStatus($"Hub-Größe: {(int)(_settings.UiScale * 100)} %. Controller: B + Steuerkreuz hoch/runter.");
     }
 
-    private void Spotify_Click(object sender, RoutedEventArgs e) => OpenUri("spotify:", "Spotify");
-    private void Discord_Click(object sender, RoutedEventArgs e) => OpenUri("discord://-/channels/@me", "Discord");
+    private void Spotify_Click(object sender, RoutedEventArgs e) => OpenUri(string.IsNullOrWhiteSpace(_settings.SpotifyQuickLink) ? "spotify:" : _settings.SpotifyQuickLink, "Spotify");
+    private void Discord_Click(object sender, RoutedEventArgs e) => OpenUri(string.IsNullOrWhiteSpace(_settings.DiscordVoiceChannelLink) ? "discord://-/channels/@me" : _settings.DiscordVoiceChannelLink, "Discord");
 
     private void OpenUri(string uri, string name)
     {
@@ -406,8 +458,8 @@ public partial class MainWindow : Window
         {
             case Key.Left: MoveCard(-1); e.Handled = true; break;
             case Key.Right: MoveCard(1); e.Handled = true; break;
-            case Key.Up: MoveCard(-3); e.Handled = true; break;
-            case Key.Down: MoveCard(3); e.Handled = true; break;
+            case Key.Up: MoveCard(-GetGridColumns()); e.Handled = true; break;
+            case Key.Down: MoveCard(GetGridColumns()); e.Handled = true; break;
             case Key.Enter: _cards[_selectedIndex].RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; break;
             case Key.Y: ToggleFavoriteSelected(); e.Handled = true; break;
             case Key.Escape when _category != "Alle": _category = "Alle"; RenderLibrary(); e.Handled = true; break;
@@ -421,6 +473,13 @@ public partial class MainWindow : Window
         _category = categories[(current + delta + categories.Length) % categories.Length];
         _selectedIndex = 0;
         RenderLibrary();
+    }
+
+    private int GetGridColumns()
+    {
+        var width = LibraryGrid.ActualWidth;
+        if (width <= 0) return 3;
+        return Math.Max(1, (int)(width / 290));
     }
 
     private void MoveCard(int amount)
@@ -502,7 +561,7 @@ public partial class MainWindow : Window
         var moveY = DirectionPressed(state.LeftY, _previousLeftY, 16000) || (state.Buttons.HasFlag(PadButtons.DpadUp) && !_previousButtons.HasFlag(PadButtons.DpadUp)) ? -1 :
                     DirectionPressed(state.LeftY, _previousLeftY, -16000) || (state.Buttons.HasFlag(PadButtons.DpadDown) && !_previousButtons.HasFlag(PadButtons.DpadDown)) ? 1 : 0;
         if (moveX != 0) MoveControllerFocus(moveX < 0 ? FocusNavigationDirection.Left : FocusNavigationDirection.Right, moveX);
-        if (moveY != 0) MoveControllerFocus(moveY < 0 ? FocusNavigationDirection.Up : FocusNavigationDirection.Down, moveY * 3);
+        if (moveY != 0) MoveControllerFocus(moveY < 0 ? FocusNavigationDirection.Up : FocusNavigationDirection.Down, moveY * GetGridColumns());
         if (pressed.HasFlag(PadButtons.A)) ActivateControllerFocus();
         if (pressed.HasFlag(PadButtons.Y)) ToggleFavoriteSelected();
         if (pressed.HasFlag(PadButtons.B) && _category != "Alle") { _category = "Alle"; RenderLibrary(); }

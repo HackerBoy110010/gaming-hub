@@ -7,8 +7,11 @@ public partial class AddGameWindow : Window
 {
     public LibraryItem? Result { get; private set; }
 
-    public AddGameWindow()
+    private readonly string _dataFolder;
+
+    public AddGameWindow(string? dataFolder = null)
     {
+        _dataFolder = dataFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GamingHub");
         InitializeComponent();
         if ((CategoryBox.SelectedItem as ComboBoxItem)?.Content?.ToString() == "Minecraft") ProcessNameBox.Text = "javaw";
         CategoryBox_SelectionChanged(CategoryBox, null!);
@@ -60,6 +63,30 @@ public partial class AddGameWindow : Window
         }
     }
 
+    private void ArtworkBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Coverbild auswählen",
+            Filter = "Bilder (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Alle Dateien (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) == true) ArtworkBox.Text = dialog.FileName;
+    }
+
+    private string StoreArtwork(string source)
+    {
+        if (string.IsNullOrWhiteSpace(source) || !File.Exists(source)) return "";
+        var extension = Path.GetExtension(source).ToLowerInvariant();
+        if (extension is not (".jpg" or ".jpeg" or ".png" or ".bmp"))
+            throw new InvalidDataException("Bitte ein JPG-, PNG- oder BMP-Bild auswählen.");
+        var folder = Path.Combine(_dataFolder, "Artwork");
+        Directory.CreateDirectory(folder);
+        var destination = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
+        File.Copy(source, destination);
+        return destination;
+    }
+
     private void OptionsBrowse_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -83,18 +110,26 @@ public partial class AddGameWindow : Window
             return;
         }
         var category = (CategoryBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Spiele";
-        Result = new LibraryItem
+        try
         {
-            Name = name,
-            Category = category,
-            LaunchKind = kind,
-            Target = target,
-            Arguments = ArgumentsBox.Text.Trim(),
-            WorkingDirectory = WorkingDirectoryBox.Text.Trim(),
-            ProcessName = ProcessNameBox.Text.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase),
-            GameOptionsFile = OptionsFileBox.Text.Trim()
-        };
-        DialogResult = true;
+            Result = new LibraryItem
+            {
+                Name = name,
+                Category = category,
+                LaunchKind = kind,
+                Target = target,
+                Arguments = ArgumentsBox.Text.Trim(),
+                WorkingDirectory = WorkingDirectoryBox.Text.Trim(),
+                ProcessName = ProcessNameBox.Text.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase),
+                GameOptionsFile = OptionsFileBox.Text.Trim(),
+                ArtworkPath = StoreArtwork(ArtworkBox.Text.Trim())
+            };
+            DialogResult = true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Das Coverbild konnte nicht gespeichert werden: {ex.Message}", "Coverbild", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;

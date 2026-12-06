@@ -14,6 +14,13 @@
       <StackPanel>
         <TextBlock Text="NAME" Style="{StaticResource LabelStyle}" />
         <TextBox x:Name="NameBox" />
+        <TextBlock Text="COVERBILD" Style="{StaticResource LabelStyle}" />
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox x:Name="ArtworkBox" IsReadOnly="True" ToolTip="Lokaler Bildpfad" />
+          <Button Grid.Column="1" Content="Bild wählen …" Click="ArtworkBrowse_Click" Margin="8,0,0,0" Padding="14,8" />
+        </Grid>
+        <TextBlock Text="Optional · wird lokal in Gaming Hub gespeichert. Ohne Cover zeigt die Bibliothek ein typografisches Fallback." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,4,0,8" TextWrapping="Wrap" />
         <TextBlock Text="BEREICH" Style="{StaticResource LabelStyle}" />
         <ComboBox x:Name="CategoryBox" SelectedIndex="0" SelectionChanged="CategoryBox_SelectionChanged">
           <ComboBoxItem Content="Minecraft"/><ComboBoxItem Content="Spiele"/><ComboBoxItem Content="Steam"/><ComboBoxItem Content="Epic Games"/><ComboBoxItem Content="Emulation"/><ComboBoxItem Content="Apps"/>

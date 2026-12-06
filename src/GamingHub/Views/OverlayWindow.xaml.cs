@@ -14,6 +14,15 @@ public partial class OverlayWindow : Window
         SetSelected();
     }
 
+    private string _spotifyLink = "spotify:";
+    private string _discordLink = "discord://-/channels/@me";
+
+    public void SetQuickLinks(string? spotify, string? discord)
+    {
+        _spotifyLink = string.IsNullOrWhiteSpace(spotify) ? "spotify:" : spotify.Trim();
+        _discordLink = string.IsNullOrWhiteSpace(discord) ? "discord://-/channels/@me" : discord.Trim();
+    }
+
     public void SetUiScale(double scale)
     {
         scale = Math.Clamp(scale, 1.0, 1.8);
@@ -54,8 +63,8 @@ public partial class OverlayWindow : Window
     private void Next_Click(object sender, RoutedEventArgs e) => MediaKeys.Next();
     private void VolumeDown_Click(object sender, RoutedEventArgs e) => MediaKeys.VolumeDown();
     private void VolumeUp_Click(object sender, RoutedEventArgs e) => MediaKeys.VolumeUp();
-    private void Spotify_Click(object sender, RoutedEventArgs e) => Open("spotify:");
-    private void Discord_Click(object sender, RoutedEventArgs e) => Open("discord://-/channels/@me");
+    private void Spotify_Click(object sender, RoutedEventArgs e) => Open(_spotifyLink);
+    private void Discord_Click(object sender, RoutedEventArgs e) => Open(_discordLink);
 
     private static void Open(string uri)
     {

@@ -18,6 +18,7 @@ public sealed class LibraryItem
     public string GameOptionsFile { get; set; } = "";
     // Stable local provider id used to avoid duplicate Steam/Epic imports.
     public string ExternalId { get; set; } = "";
+    public string ArtworkPath { get; set; } = "";
     public bool IsFavorite { get; set; }
     public bool IsHidden { get; set; }
     public long PlaySeconds { get; set; }
@@ -57,5 +58,7 @@ public sealed class HubSettings
     public double UiScale { get; set; } = 1.4;
     // Minecraft Java guiScale option: 0 keeps the game's current value; 1..4 are per-instance options.
     public int MinecraftGuiScale { get; set; }
+    public string SpotifyQuickLink { get; set; } = "";
+    public string DiscordVoiceChannelLink { get; set; } = "";
     public string LibraryFileVersion { get; set; } = "1";
 }
