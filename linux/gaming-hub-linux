@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+import sys
+
+sys.path.insert(0, "/usr/lib/gaming-hub-linux")
+from gaming_hub.app import main
+
+raise SystemExit(main())

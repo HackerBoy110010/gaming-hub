@@ -1,0 +1,25 @@
+pkgname=gaming-hub-linux
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Native GTK4 game library for Arch Linux and CachyOS'
+arch=('any')
+url='https://github.com/HackerBoy110010/gaming-hub'
+license=('MIT')
+depends=('gtk4' 'python' 'python-gobject')
+optdepends=(
+  'steam: run and scan Steam games'
+  'lutris: run Lutris-managed games'
+  'flatpak: run sandboxed Steam/Heroic installations'
+  'wine: run Windows executables directly'
+)
+source=()
+sha256sums=()
+
+package() {
+  install -dm755 "$pkgdir/usr/lib/gaming-hub-linux/gaming_hub"
+  install -dm755 "$pkgdir/usr/bin" "$pkgdir/usr/share/applications" "$pkgdir/usr/share/licenses/$pkgname"
+  install -m644 "$startdir"/app/gaming_hub/*.py "$pkgdir/usr/lib/gaming-hub-linux/gaming_hub/"
+  install -m755 "$startdir/gaming-hub-linux" "$pkgdir/usr/bin/gaming-hub-linux"
+  install -m644 "$startdir/gaming-hub.desktop" "$pkgdir/usr/share/applications/gaming-hub.desktop"
+  install -m644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

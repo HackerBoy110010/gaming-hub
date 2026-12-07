@@ -1,10 +1,14 @@
 # Gaming Hub
 
-Ein lokaler, controller-tauglicher Windows-Gaming-Hub für den Couch-PC. Der erste Prototyp konzentriert sich auf Minecraft/Modrinth, Discord und Spotify. Er nutzt WPF sowie XInput und DirectInput für Gamepads; es gibt keine Cloud-Anmeldung oder Telemetrie. Die DirectInput-Unterstützung verwendet Vortice.DirectInput als einzige NuGet-Abhängigkeit.
+Ein lokaler Gaming-Hub für Windows und Linux. Die Windows-Ausgabe ist ein controller-tauglicher Couch-Hub mit WPF sowie XInput/DirectInput. Für Arch Linux und CachyOS gibt es jetzt zusätzlich eine native GTK-4-Ausgabe unter [`linux/`](linux/README.md). Die Bibliotheken bleiben lokal; es gibt keine Cloud-Anmeldung oder Telemetrie.
 
-> **Status:** früher Windows-Prototyp. Der Quellcode ist hier vorbereitet, aber in dieser Arbeitsumgebung konnte er nicht mit dem Windows-.NET-SDK gebaut oder auf deiner Hardware getestet werden. Overlay, Modrinth-Verknüpfung und FUNLAB-Controller müssen auf Windows 11 praktisch geprüft werden.
+> **Status:** Windows- und Linux-Ausgaben werden getrennt gepflegt. Die Linux-Ausgabe ist eine native GTK-4-Erstausgabe; ihre Funktionen und Grenzen stehen in [`linux/README.md`](linux/README.md).
 
-## Starten
+## Linux: Arch Linux & CachyOS
+
+Für CachyOS gelten dieselben Schritte wie für Arch Linux. Die native Linux-App verwendet GTK 4. Zur Installation: [`linux/INSTALLATION.md`](linux/INSTALLATION.md); Funktionsumfang und bekannte Unterschiede: [`linux/README.md`](linux/README.md).
+
+## Windows starten
 
 Voraussetzung: Windows 11 und [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 

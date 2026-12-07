@@ -1,0 +1,45 @@
+name: Linux build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Linux edition
+        run: python -m py_compile linux/app/gaming_hub/*.py linux/tests/*.py
+      - name: Test library, imports and launcher scanners
+        env:
+          PYTHONPATH: linux/app
+        run: python -m unittest discover -s linux/tests -v
+
+  arch-package:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install Arch build tools and runtime dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject shadow util-linux xorg-server-xvfb
+      - uses: actions/checkout@v4
+      - name: Launch GTK window in a virtual display
+        env:
+          PYTHONPATH: linux/app
+          XDG_DATA_HOME: /tmp/gaming-hub-test-data
+          XDG_CONFIG_HOME: /tmp/gaming-hub-test-config
+        run: xvfb-run -a python linux/tests/gtk_smoke.py
+      - name: Build CachyOS/Arch package
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" bash -c 'cd "$GITHUB_WORKSPACE/linux" && makepkg --noconfirm --cleanbuild'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gaming-hub-linux-arch
+          path: linux/gaming-hub-linux-*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 30
