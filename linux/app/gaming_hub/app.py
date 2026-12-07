@@ -32,7 +32,10 @@ STYLES: dict[str, tuple[str, str]] = {
 
 class GamingHubApplication(Gtk.Application):
     def __init__(self) -> None:
-        super().__init__(application_id="io.github.hackerboy110010.GamingHub", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        # A desktop game library does not need single-instance activation. Avoid
+        # mandatory session-bus registration so it can start in lightweight
+        # Wayland sessions where D-Bus activation is unavailable or stalled.
+        super().__init__(application_id="io.github.hackerboy110010.GamingHub", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.store = LibraryStore()
         self.games = self.store.load()
         self.settings = self.store.load_settings()

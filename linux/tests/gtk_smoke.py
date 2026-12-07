@@ -5,12 +5,13 @@ import os
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
 
 from gaming_hub.app import GamingHubApplication
 
 
 app = GamingHubApplication()
+assert app.get_flags() & Gio.ApplicationFlags.NON_UNIQUE, "GTK app must not require session-bus single-instance registration"
 
 
 def quit_after_start(_application: GamingHubApplication) -> None:

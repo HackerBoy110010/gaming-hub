@@ -1,5 +1,5 @@
 pkgname=gaming-hub-linux
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='Native GTK4 game library for Arch Linux and CachyOS'
 arch=('any')
