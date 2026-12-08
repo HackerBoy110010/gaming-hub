@@ -928,10 +928,26 @@ public partial class MainWindow : Window
                 ? $"Gamepad · {_controller.ActiveApi}"
                 : $"{_controller.ActiveApi} · {GamepadService.FormatButtons(state.Buttons)}";
 
-        if (_dialogOpen || !state.IsConnected || !HasHubInputFocus())
+        if (_dialogOpen || !state.IsConnected)
         {
-            // XInput/DirectInput are shared with the game. Never route background gamepad
-            // input to Gaming Hub; only the focused hub window or focused overlay may act.
+            _scaleUpChordDown = false;
+            _scaleDownChordDown = false;
+            _overlayChordDown = false;
+            _previousButtons = state.Buttons;
+            _previousLeftX = state.LeftX;
+            _previousLeftY = state.LeftY;
+            return;
+        }
+
+        if (!HasHubInputFocus())
+        {
+            // Poll only the configured overlay chord while a game owns the foreground.
+            // Do not dispatch navigation/activation buttons to the hidden library window.
+            var chordMask = (PadButtons)_settings.OverlayButtonMask;
+            var chordDown = chordMask != PadButtons.None && (state.Buttons & chordMask) == chordMask;
+            if (_overlay?.IsVisible != true && chordDown && !_overlayChordDown)
+                ToggleOverlay();
+            _overlayChordDown = chordDown;
             _scaleUpChordDown = false;
             _scaleDownChordDown = false;
             _previousButtons = state.Buttons;
