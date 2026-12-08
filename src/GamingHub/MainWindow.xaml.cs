@@ -943,11 +943,12 @@ public partial class MainWindow : Window
         {
             // Poll only the configured overlay chord while a game owns the foreground.
             // Do not dispatch navigation/activation buttons to the hidden library window.
-            var chordMask = (PadButtons)_settings.OverlayButtonMask;
-            var chordDown = chordMask != PadButtons.None && (state.Buttons & chordMask) == chordMask;
-            if (_overlay?.IsVisible != true && chordDown && !_overlayChordDown)
+            var backgroundChordMask = (PadButtons)_settings.OverlayButtonMask;
+            var backgroundChordDown = backgroundChordMask != PadButtons.None &&
+                (state.Buttons & backgroundChordMask) == backgroundChordMask;
+            if (_overlay?.IsVisible != true && backgroundChordDown && !_overlayChordDown)
                 ToggleOverlay();
-            _overlayChordDown = chordDown;
+            _overlayChordDown = backgroundChordDown;
             _scaleUpChordDown = false;
             _scaleDownChordDown = false;
             _previousButtons = state.Buttons;
