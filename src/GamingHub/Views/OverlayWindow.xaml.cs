@@ -5,17 +5,27 @@ namespace GamingHub.Views;
 public partial class OverlayWindow : Window
 {
     private readonly Button[] _actions;
+    private readonly System.Windows.Threading.DispatcherTimer _spotifyTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private int _selectedIndex;
+    private bool _spotifyRequestRunning;
 
     public OverlayWindow()
     {
         InitializeComponent();
-        _actions = [PreviousButton, PlayPauseButton, NextButton, VolumeDownButton, VolumeUpButton, DiscordButton, SpotifyButton];
+        _actions = [RefreshSpotifyButton, SaveTrackButton, PreviousButton, PlayPauseButton, NextButton, VolumeDownButton,
+            VolumeUpButton, DiscordButton, SpotifyButton, HubButton, StopGameButton];
+        _spotifyTimer.Tick += SpotifyTimer_Tick;
         SetSelected();
     }
 
     private string _spotifyLink = "spotify:";
     private string _discordLink = "discord://-/channels/@me";
+
+    public Action? OpenHubRequested { get; set; }
+    public Action? StopGameRequested { get; set; }
+    public Func<Task>? RefreshSpotifyRequested { get; set; }
+    public Func<Task>? ConnectSpotifyRequested { get; set; }
+    public Func<Task>? SaveSpotifyTrackRequested { get; set; }
 
     public void SetQuickLinks(string? spotify, string? discord)
     {
@@ -25,9 +35,11 @@ public partial class OverlayWindow : Window
 
     public void SetUiScale(double scale)
     {
-        scale = Math.Clamp(scale, 1.0, 1.8);
-        Width = 420 * scale;
-        Height = 510 * scale;
+        var workArea = SystemParameters.WorkArea;
+        var fitScale = Math.Min(workArea.Width / 460.0, workArea.Height / 700.0);
+        scale = Math.Clamp(Math.Min(scale, fitScale), 0.7, 1.8);
+        Width = 460 * scale;
+        Height = 700 * scale;
         OverlayContent.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
@@ -38,7 +50,11 @@ public partial class OverlayWindow : Window
         Top = workArea.Top + Math.Max(20, (workArea.Height - Height) / 2);
         if (!IsVisible) Show();
         Topmost = true;
+        Activate();
         SetSelected();
+        _actions[_selectedIndex].Focus();
+        _spotifyTimer.Start();
+        _ = RequestSpotifyRefreshAsync();
     }
 
     public void MoveSelection(int delta)
@@ -60,7 +76,56 @@ public partial class OverlayWindow : Window
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => HideOverlay();
-    public void HideOverlay() => Hide();
+    public void HideOverlay()
+    {
+        _spotifyTimer.Stop();
+        Hide();
+    }
+
+    public void SetSpotifyStatus(string message, bool canSave = false, bool alreadySaved = false)
+    {
+        SpotifyTrackText.Text = message;
+        SaveTrackButton.IsEnabled = canSave && !alreadySaved;
+        SaveTrackButton.Content = alreadySaved ? "✓  Bereits gespeichert" : "♡  In Spotify speichern";
+    }
+
+    private async void SpotifyTimer_Tick(object? sender, EventArgs e) => await RequestSpotifyRefreshAsync();
+
+    private async Task RequestSpotifyRefreshAsync()
+    {
+        if (_spotifyRequestRunning || !IsVisible || RefreshSpotifyRequested is null) return;
+        _spotifyRequestRunning = true;
+        RefreshSpotifyButton.IsEnabled = false;
+        try { await RefreshSpotifyRequested(); }
+        catch (Exception ex) { SetSpotifyStatus($"Spotify: {ex.Message}"); }
+        finally
+        {
+            _spotifyRequestRunning = false;
+            RefreshSpotifyButton.IsEnabled = true;
+        }
+    }
+
+    private async void RefreshSpotify_Click(object sender, RoutedEventArgs e)
+    {
+        if (_spotifyRequestRunning || ConnectSpotifyRequested is null) return;
+        _spotifyRequestRunning = true;
+        RefreshSpotifyButton.IsEnabled = false;
+        try { await ConnectSpotifyRequested(); }
+        catch (Exception ex) { SetSpotifyStatus($"Spotify: {ex.Message}"); }
+        finally
+        {
+            _spotifyRequestRunning = false;
+            RefreshSpotifyButton.IsEnabled = true;
+        }
+    }
+
+    private async void SaveTrack_Click(object sender, RoutedEventArgs e)
+    {
+        if (SaveSpotifyTrackRequested is null) return;
+        SaveTrackButton.IsEnabled = false;
+        try { await SaveSpotifyTrackRequested(); }
+        catch (Exception ex) { SetSpotifyStatus($"Spotify: {ex.Message}", canSave: true); }
+    }
     private void Previous_Click(object sender, RoutedEventArgs e) => MediaKeys.Previous();
     private void PlayPause_Click(object sender, RoutedEventArgs e) => MediaKeys.PlayPause();
     private void Next_Click(object sender, RoutedEventArgs e) => MediaKeys.Next();
@@ -68,6 +133,8 @@ public partial class OverlayWindow : Window
     private void VolumeUp_Click(object sender, RoutedEventArgs e) => MediaKeys.VolumeUp();
     private void Spotify_Click(object sender, RoutedEventArgs e) => Open(_spotifyLink);
     private void Discord_Click(object sender, RoutedEventArgs e) => Open(_discordLink);
+    private void Hub_Click(object sender, RoutedEventArgs e) => OpenHubRequested?.Invoke();
+    private void StopGame_Click(object sender, RoutedEventArgs e) => StopGameRequested?.Invoke();
 
     private static void Open(string uri)
     {

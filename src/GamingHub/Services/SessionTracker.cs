@@ -15,6 +15,9 @@ public sealed class SessionTracker : IDisposable
     private bool _gameWasDetected;
     private int _secondsSinceSave;
 
+    public string ActiveGameName => _item?.Name ?? "";
+    public string TrackedProcessName => _processName;
+
     public SessionTracker(Action save, Action<string> status)
     {
         _save = save;
@@ -26,11 +29,13 @@ public sealed class SessionTracker : IDisposable
     {
         Stop();
         _item = item;
-        _launchTime = DateTime.Now;
-        _processName = item.ProcessName.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase);
+        _launchTime = DateTime.UtcNow;
+        _processName = NormalizeProcessName(item.ProcessName);
+        if (_processName.Length == 0 && item.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase))
+            _processName = "javaw";
         if (_processName.Length == 0 && item.LaunchKind.Equals("Executable", StringComparison.OrdinalIgnoreCase) && launchedProcess is not null)
         {
-            try { _processName = Path.GetFileNameWithoutExtension(launchedProcess.ProcessName); } catch { }
+            try { _processName = NormalizeProcessName(launchedProcess.ProcessName); } catch { }
         }
         launchedProcess?.Dispose();
         if (_processName.Length == 0)
@@ -69,12 +74,18 @@ public sealed class SessionTracker : IDisposable
             Stop();
             _status($"Sitzung beendet: {name}. Spielzeit wurde gespeichert.");
         }
-        else if ((DateTime.Now - _launchTime).TotalSeconds > 180)
+        else if (DateTime.UtcNow - _launchTime > TimeSpan.FromMinutes(15))
         {
             var name = _item.Name;
             Stop();
             _status($"Kein Spielprozess erkannt. Für zuverlässige Spielzeitmessung bei {name} trage den tatsächlichen Prozessnamen ein (Minecraft Java meist javaw). Der Eintrag wurde trotzdem gestartet.");
         }
+    }
+
+    private static string NormalizeProcessName(string processName)
+    {
+        var trimmed = processName.Trim();
+        return Path.GetFileNameWithoutExtension(trimmed);
     }
 
     private bool IsTargetRunning()
@@ -86,7 +97,7 @@ public sealed class SessionTracker : IDisposable
             {
                 try
                 {
-                    if (process.StartTime >= _launchTime.AddSeconds(-8)) return true;
+                    if (process.StartTime.ToUniversalTime() >= _launchTime.AddSeconds(-15)) return true;
                 }
                 catch { /* process may exit between enumeration and metadata read */ }
                 finally { process.Dispose(); }
@@ -94,6 +105,34 @@ public sealed class SessionTracker : IDisposable
         }
         catch { }
         return false;
+    }
+
+    /// <summary>Returns only matching game processes created near this tracked launch.</summary>
+    public IReadOnlyList<Process> GetTrackedProcesses()
+    {
+        if (_item is null || _processName.Length == 0) return [];
+        var matches = new List<Process>();
+        try
+        {
+            foreach (var process in Process.GetProcessesByName(_processName))
+            {
+                try
+                {
+                    if (process.StartTime.ToUniversalTime() >= _launchTime.AddSeconds(-15)) matches.Add(process);
+                    else process.Dispose();
+                }
+                catch
+                {
+                    process.Dispose(); // inaccessible or already exited; never guess and terminate it
+                }
+            }
+        }
+        catch
+        {
+            foreach (var process in matches) process.Dispose();
+            return [];
+        }
+        return matches;
     }
 
     public void Stop()

@@ -72,6 +72,7 @@ public sealed class HubSettings
     // Minecraft Java guiScale option: 0 keeps the game's current value; 1..4 are per-instance options.
     public int MinecraftGuiScale { get; set; }
     public string SpotifyQuickLink { get; set; } = "";
+    public string SpotifyClientId { get; set; } = "";
     public string DiscordVoiceChannelLink { get; set; } = "";
     public bool AutoDownloadArtwork { get; set; } = true;
     public string LibraryFileVersion { get; set; } = "1";

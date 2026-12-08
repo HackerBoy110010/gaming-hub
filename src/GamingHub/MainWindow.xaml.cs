@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using GamingHub.Models;
@@ -22,6 +24,8 @@ public partial class MainWindow : Window
     private static readonly double[] UiScaleSteps = [1.0, 1.2, 1.4, 1.6, 1.8];
     private readonly DispatcherTimer _inputTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
     private readonly SessionTracker _sessions;
+    private readonly SpotifyService _spotify;
+    private SpotifyTrack? _currentSpotifyTrack;
     private readonly BorderlessWindowManager _windowMode;
     private HubSettings _settings;
     private OverlayWindow? _overlay;
@@ -39,14 +43,24 @@ public partial class MainWindow : Window
     private string _lastControllerApi = "";
     private DateTime _clockRefreshAt;
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     public MainWindow()
     {
         InitializeComponent();
         _items = _store.LoadLibrary();
         _settings = _store.LoadSettings();
+        _spotify = new SpotifyService(_store.DataFolder);
         ApplyTheme(_settings);
         _overlay = new OverlayWindow();
+        _overlay.SetUiScale(_settings.UiScale);
         _overlay.SetQuickLinks(_settings.SpotifyQuickLink, _settings.DiscordVoiceChannelLink);
+        _overlay.OpenHubRequested = ShowHubFromOverlay;
+        _overlay.StopGameRequested = StopTrackedGameFromOverlay;
+        _overlay.RefreshSpotifyRequested = RefreshSpotifyFromOverlayAsync;
+        _overlay.ConnectSpotifyRequested = ConnectSpotifyFromOverlayAsync;
+        _overlay.SaveSpotifyTrackRequested = SaveSpotifyTrackAsync;
         _sessions = new SessionTracker(() => _store.SaveLibrary(_items), SetStatus);
         _windowMode = new BorderlessWindowManager(SetStatus);
         _inputTimer.Tick += InputTimer_Tick;
@@ -79,6 +93,7 @@ public partial class MainWindow : Window
         _sessions.Dispose();
         _windowMode.Dispose();
         _overlay?.Close();
+        _spotify.Dispose();
         _store.SaveLibrary(_items);
         _store.SaveSettings(_settings);
     }
@@ -421,6 +436,7 @@ public partial class MainWindow : Window
             if (!item.Category.Equals("Apps", StringComparison.OrdinalIgnoreCase))
             {
                 _sessions.Start(item, process);
+                WindowState = WindowState.Minimized;
                 if (item.Category.Equals("Minecraft", StringComparison.OrdinalIgnoreCase))
                 {
                     if (_settings.BorderlessMinecraft)
@@ -682,6 +698,115 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task ConnectSpotifyFromOverlayAsync()
+    {
+        if (!_spotify.IsAuthorizedFor(_settings.SpotifyClientId))
+        {
+            _currentSpotifyTrack = null;
+            if (_spotify.IsAuthorized) _spotify.Disconnect();
+            if (string.IsNullOrWhiteSpace(_settings.SpotifyClientId))
+            {
+                _overlay?.SetSpotifyStatus("Bitte Spotify-Client-ID unter Einstellungen → Overlay-Schnellzugriffe eintragen.");
+                return;
+            }
+            _overlay?.SetSpotifyStatus("Spotify-Anmeldung im Browser läuft …");
+            await _spotify.AuthorizeAsync(_settings.SpotifyClientId);
+        }
+        await RefreshSpotifyFromOverlayAsync();
+    }
+
+    private async Task RefreshSpotifyFromOverlayAsync()
+    {
+        if (!_spotify.IsAuthorizedFor(_settings.SpotifyClientId))
+        {
+            _currentSpotifyTrack = null;
+            _overlay?.SetSpotifyStatus("Spotify nicht verknüpft. Wähle „Verbinden / aktualisieren“, um dich anzumelden.");
+            return;
+        }
+        var track = await _spotify.GetCurrentTrackAsync(_settings.SpotifyClientId);
+        _currentSpotifyTrack = track;
+        if (track is null)
+        {
+            _overlay?.SetSpotifyStatus("Spotify ist verbunden, aber es wird gerade kein Titel abgespielt. Starte Spotify und aktualisiere.");
+            return;
+        }
+        var album = string.IsNullOrWhiteSpace(track.Album) ? "" : $"\n{track.Album}";
+        _overlay?.SetSpotifyStatus($"♫  {track.Name} — {track.Artist}{album}", canSave: true, alreadySaved: track.IsSaved);
+    }
+
+    private async Task SaveSpotifyTrackAsync()
+    {
+        var track = _currentSpotifyTrack ?? throw new InvalidOperationException("Lade zuerst den aktuellen Spotify-Titel.");
+        if (track.IsSaved)
+        {
+            _overlay?.SetSpotifyStatus($"♫  {track.Name} — {track.Artist}\nBereits in „Gefällt mir“-Songs.", canSave: true, alreadySaved: true);
+            return;
+        }
+        await _spotify.SaveCurrentTrackAsync(_settings.SpotifyClientId, track.Id);
+        _currentSpotifyTrack = track with { IsSaved = true };
+        var album = string.IsNullOrWhiteSpace(track.Album) ? "" : $"\n{track.Album}";
+        _overlay?.SetSpotifyStatus($"♫  {track.Name} — {track.Artist}{album}\nZu „Gefällt mir“-Songs hinzugefügt.", canSave: true, alreadySaved: true);
+    }
+
+    private void ShowHubFromOverlay()
+    {
+        _overlay?.HideOverlay();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
+        SetStatus("Gaming Hub geöffnet. Die Gamepad-Steuerung ist aktiv, solange dieses Fenster im Vordergrund ist.");
+    }
+
+    private void StopTrackedGameFromOverlay()
+    {
+        if (_sessions.ActiveGameName.Length == 0)
+        {
+            MessageBox.Show(_overlay, "Gaming Hub verfolgt gerade kein gestartetes Spiel. Starte das Spiel über Gaming Hub und trage bei Bedarf den tatsächlichen Spiel-Prozessnamen im Eintrag ein.",
+                "Kein überwachtes Spiel", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var processes = _sessions.GetTrackedProcesses();
+        if (processes.Count == 0)
+        {
+            MessageBox.Show(_overlay,
+                $"Für „{_sessions.ActiveGameName}“ wurde kein passender, von Gaming Hub gestarteter Prozess gefunden. Es wurde nichts beendet. Prüfe den Prozessnamen im Spieleintrag.",
+                "Spielprozess nicht gefunden", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var gameName = _sessions.ActiveGameName;
+        var processNames = string.Join(Environment.NewLine, processes.Select(process => $"• {process.ProcessName} (PID {process.Id})"));
+        var answer = MessageBox.Show(_overlay,
+            $"Diese Prozesse werden sofort beendet; nicht gespeicherter Spielfortschritt kann verloren gehen. Es werden nur Prozesse mit dem eingestellten Spiel-Prozessnamen beendet. Trage dort keinen Launcher wie steam.exe oder EpicGamesLauncher.exe ein.\n\nSpiel: {gameName}\n{processNames}\n\nWirklich beenden?",
+            "Spiel wirklich beenden?", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+        {
+            foreach (var process in processes) process.Dispose();
+            return;
+        }
+
+        var stopped = 0;
+        var failures = new List<string>();
+        foreach (var process in processes)
+        {
+            try
+            {
+                process.Kill();
+                stopped++;
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"PID {process.Id}: {ex.Message}");
+            }
+            finally { process.Dispose(); }
+        }
+
+        SetStatus(failures.Count == 0
+            ? $"Beenden angefordert: {stopped} Prozess(e) für {gameName}. Der Launcher bleibt geöffnet."
+            : $"{stopped} Prozess(e) beendet; einige konnten nicht beendet werden: {string.Join("; ", failures)}");
+    }
+
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         var result = MessageBox.Show(this, "Gaming Hub beenden? Ein laufendes Spiel wird nicht geschlossen.", "Gaming Hub", MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -780,6 +905,14 @@ public partial class MainWindow : Window
         UpdateSummary();
     }
 
+    private bool HasHubInputFocus()
+    {
+        var foreground = GetForegroundWindow();
+        if (_overlay?.IsVisible == true)
+            return foreground == new WindowInteropHelper(_overlay).Handle;
+        return foreground == new WindowInteropHelper(this).Handle;
+    }
+
     private void InputTimer_Tick(object? sender, EventArgs e)
     {
         if (DateTime.Now >= _clockRefreshAt) UpdateClock();
@@ -795,18 +928,12 @@ public partial class MainWindow : Window
                 ? $"Gamepad · {_controller.ActiveApi}"
                 : $"{_controller.ActiveApi} · {GamepadService.FormatButtons(state.Buttons)}";
 
-        if (_dialogOpen || !state.IsConnected)
+        if (_dialogOpen || !state.IsConnected || !HasHubInputFocus())
         {
+            // XInput/DirectInput are shared with the game. Never route background gamepad
+            // input to Gaming Hub; only the focused hub window or focused overlay may act.
             _scaleUpChordDown = false;
             _scaleDownChordDown = false;
-            _previousButtons = state.Buttons;
-            _previousLeftX = state.LeftX;
-            _previousLeftY = state.LeftY;
-            return;
-        }
-
-        if (HandleScaleChord(state))
-        {
             _previousButtons = state.Buttons;
             _previousLeftX = state.LeftX;
             _previousLeftY = state.LeftY;
@@ -816,6 +943,14 @@ public partial class MainWindow : Window
         if (_overlay?.IsVisible == true)
         {
             HandleOverlayInput(state);
+            _previousButtons = state.Buttons;
+            _previousLeftX = state.LeftX;
+            _previousLeftY = state.LeftY;
+            return;
+        }
+
+        if (HandleScaleChord(state))
+        {
             _previousButtons = state.Buttons;
             _previousLeftX = state.LeftX;
             _previousLeftY = state.LeftY;

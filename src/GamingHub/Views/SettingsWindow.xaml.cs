@@ -38,6 +38,7 @@ public partial class SettingsWindow : Window
         _previewTheme = previewTheme;
         Settings = CopySettings(settings);
         SpotifyLinkBox.Text = string.IsNullOrWhiteSpace(Settings.SpotifyQuickLink) ? "spotify:" : Settings.SpotifyQuickLink;
+        SpotifyClientIdBox.Text = Settings.SpotifyClientId;
         DiscordLinkBox.Text = string.IsNullOrWhiteSpace(Settings.DiscordVoiceChannelLink) ? "discord://-/channels/@me" : Settings.DiscordVoiceChannelLink;
         BorderlessCheck.IsChecked = Settings.BorderlessMinecraft;
         HighContrastCheck.IsChecked = Settings.HighContrast;
@@ -49,7 +50,7 @@ public partial class SettingsWindow : Window
         UpdateChordLabel();
         var libraryPath = Path.Combine(dataPath, "library.json");
         var settingsPath = Path.Combine(dataPath, "settings.json");
-        DataPathText.Text = $"Lokaler Speicher: {libraryPath} und {settingsPath}. Kein Konto und keine Telemetrie.";
+        DataPathText.Text = $"Lokaler Speicher: {libraryPath} und {settingsPath}. Keine Gaming-Hub-Telemetrie. Spotify ist optional; ein OAuth-Token wird separat mit Windows DPAPI geschützt.";
         _timer.Tick += Timer_Tick;
         _timer.Start();
     }
@@ -62,7 +63,7 @@ public partial class SettingsWindow : Window
         StrongFocus = value.StrongFocus, OverlayButtonMask = value.OverlayButtonMask,
         BorderlessMinecraft = value.BorderlessMinecraft, UiScale = value.UiScale,
         MinecraftGuiScale = value.MinecraftGuiScale, SpotifyQuickLink = value.SpotifyQuickLink,
-        DiscordVoiceChannelLink = value.DiscordVoiceChannelLink, AutoDownloadArtwork = value.AutoDownloadArtwork,
+        SpotifyClientId = value.SpotifyClientId, DiscordVoiceChannelLink = value.DiscordVoiceChannelLink, AutoDownloadArtwork = value.AutoDownloadArtwork,
         LibraryFileVersion = value.LibraryFileVersion
     };
 
@@ -330,6 +331,7 @@ public partial class SettingsWindow : Window
         Settings.BorderlessMinecraft = BorderlessCheck.IsChecked == true;
         Settings.MinecraftGuiScale = int.TryParse((MinecraftScaleBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out var scale) ? scale : 0;
         Settings.SpotifyQuickLink = string.IsNullOrWhiteSpace(SpotifyLinkBox.Text) ? "spotify:" : SpotifyLinkBox.Text.Trim();
+        Settings.SpotifyClientId = SpotifyClientIdBox.Text.Trim();
         Settings.DiscordVoiceChannelLink = string.IsNullOrWhiteSpace(DiscordLinkBox.Text) ? "discord://-/channels/@me" : DiscordLinkBox.Text.Trim();
         Settings.AutoDownloadArtwork = AutoArtworkCheck.IsChecked == true;
     }

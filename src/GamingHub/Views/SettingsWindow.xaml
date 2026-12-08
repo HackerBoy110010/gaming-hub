@@ -149,7 +149,10 @@
           <StackPanel>
             <TextBlock Text="Spotify-Ziel" FontWeight="SemiBold" />
             <TextBox x:Name="SpotifyLinkBox" />
-            <TextBlock Text="Zum Beispiel spotify: oder spotify:playlist:ID. Der Hub steuert keine Wiedergabeliste fern; Medientasten gehen an die aktive Medien-App." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="2,2,2,10" />
+            <TextBlock Text="Öffnet Spotify oder einen Spotify-Link." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="2,2,2,10" />
+            <TextBlock Text="Spotify-Client-ID für Songanzeige und „Gefällt mir“-Songs" FontWeight="SemiBold" />
+            <TextBox x:Name="SpotifyClientIdBox" />
+            <TextBlock Text="Einmalig eine App im Spotify Developer Dashboard anlegen und als Redirect URI exakt http://127.0.0.1:53682/callback/ eintragen. Die Client-ID ist öffentlich; der Hub meldet dich mit PKCE an. Zugriff: aktuell wiedergegebenen Titel lesen und deine „Gefällt mir“-Songs lesen/ändern. Das Token wird nur für dein Windows-Konto verschlüsselt gespeichert." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="2,2,2,10" />
             <TextBlock Text="Discord-Sprachkanal (optional)" FontWeight="SemiBold" />
             <TextBox x:Name="DiscordLinkBox" />
             <TextBlock Text="Ein Discord-Link zum Sprachkanal kann direkt in Discord springen, sofern die App installiert und du berechtigt bist. Standard öffnet deine DM-/Kanalübersicht." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="2,2,2,0" />
@@ -166,7 +169,7 @@
           </StackPanel>
         </Border>
         <TextBlock Text="MEDIEN-OVERLAY" Style="{StaticResource LabelStyle}" />
-        <TextBlock Text="Ctrl + Alt + Leertaste öffnet den Schnellzugriff. Wiedergabe, nächster/vorheriger Titel und Lautstärke senden Windows-Medientasten an die aktive Medien-App."
+        <TextBlock Text="Ctrl + Alt + Leertaste öffnet den Schnellzugriff. Wiedergabe, nächster/vorheriger Titel und Lautstärke senden Windows-Medientasten an die aktive Medien-App. Der aktuelle Spotify-Titel wird nur mit deiner Spotify-Autorisierung angezeigt; Speichern in „Gefällt mir“-Songs erfolgt erst nach deinem Klick."
                    TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="2,0,2,12" />
         <TextBlock Text="DATEN &amp; PRIVATSPHÄRE" Style="{StaticResource LabelStyle}" />
         <TextBlock x:Name="DataPathText" Text="Einstellungen und Bibliothek bleiben lokal auf diesem PC." TextWrapping="Wrap"
