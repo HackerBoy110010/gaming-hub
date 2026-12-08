@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using GamingHub.Services;
 
 namespace GamingHub.Views;
@@ -6,8 +9,28 @@ public partial class OverlayWindow : Window
 {
     private readonly Button[] _actions;
     private readonly System.Windows.Threading.DispatcherTimer _spotifyTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+    private readonly DispatcherTimer _foregroundRetryTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private int _selectedIndex;
+    private int _foregroundRetryCount;
     private bool _spotifyRequestRunning;
+
+    private static readonly IntPtr HwndTopmost = new(-1);
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpShowWindow = 0x0040;
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool AttachThreadInput(uint attach, uint attachTo, bool attachState);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetActiveWindow(IntPtr hwnd);
+    [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetFocus(IntPtr hwnd);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool BringWindowToTop(IntPtr hwnd);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter,
+        int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool ShowWindow(IntPtr hwnd, int command);
 
     public OverlayWindow()
     {
@@ -15,6 +38,7 @@ public partial class OverlayWindow : Window
         _actions = [RefreshSpotifyButton, SaveTrackButton, PreviousButton, PlayPauseButton, NextButton, VolumeDownButton,
             VolumeUpButton, DiscordButton, SpotifyButton, HubButton, StopGameButton];
         _spotifyTimer.Tick += SpotifyTimer_Tick;
+        _foregroundRetryTimer.Tick += ForegroundRetry_Tick;
         SetSelected();
     }
 
@@ -50,11 +74,57 @@ public partial class OverlayWindow : Window
         Top = workArea.Top + Math.Max(20, (workArea.Height - Height) / 2);
         if (!IsVisible) Show();
         Topmost = true;
-        Activate();
+        ForceForeground();
         SetSelected();
         _actions[_selectedIndex].Focus();
+        _foregroundRetryCount = 0;
+        _foregroundRetryTimer.Stop();
+        _foregroundRetryTimer.Start();
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            ForceForeground();
+            _actions[_selectedIndex].Focus();
+        }));
         _spotifyTimer.Start();
         _ = RequestSpotifyRefreshAsync();
+    }
+
+    private void ForceForeground()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
+
+        ShowWindow(handle, SwRestore);
+        SetWindowPos(handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+        var foreground = GetForegroundWindow();
+        var foregroundThread = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out _);
+        var currentThread = GetCurrentThreadId();
+        var attached = foregroundThread != 0 && foregroundThread != currentThread &&
+                       AttachThreadInput(currentThread, foregroundThread, true);
+        try
+        {
+            BringWindowToTop(handle);
+            SetForegroundWindow(handle);
+            SetActiveWindow(handle);
+            Activate();
+            SetFocus(handle);
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(currentThread, foregroundThread, false);
+        }
+    }
+
+    private void ForegroundRetry_Tick(object? sender, EventArgs e)
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (!IsVisible || GetForegroundWindow() == handle || ++_foregroundRetryCount >= 10)
+        {
+            _foregroundRetryTimer.Stop();
+            return;
+        }
+        ForceForeground();
+        _actions[_selectedIndex].Focus();
     }
 
     public void MoveSelection(int delta)
@@ -79,6 +149,7 @@ public partial class OverlayWindow : Window
     public void HideOverlay()
     {
         _spotifyTimer.Stop();
+        _foregroundRetryTimer.Stop();
         Hide();
     }
 
