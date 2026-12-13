@@ -87,7 +87,6 @@ class GamingHubApplication(Gtk.Application):
         self.window.connect("notify::is-active", self._window_active_changed)
         self.window.set_default_size(1360, 760)
         self.window.set_size_request(760, 580)
-        self.window.maximize()
         self._build_ui()
         self.apply_theme()
         self.render_library()
