@@ -29,4 +29,14 @@ if [[ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; then
   exit 1
 fi
 
-python linux/tests/gtk_smoke.py
+if python linux/tests/gtk_smoke.py >"$runtime_dir/app.log" 2>&1; then
+  cat "$runtime_dir/app.log"
+else
+  status=$?
+  cat "$runtime_dir/app.log"
+  cat "$runtime_dir/weston.log"
+  app_summary="$(tr '\n' ' ' <"$runtime_dir/app.log" | cut -c1-900)"
+  weston_summary="$(tr '\n' ' ' <"$runtime_dir/weston.log" | cut -c1-900)"
+  echo "::error title=Wayland GTK smoke failed::exit=$status app=[$app_summary] weston=[$weston_summary]"
+  exit "$status"
+fi
