@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import shutil
+import threading
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -13,7 +16,14 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import __version__
+from .artwork import ArtworkService
+from .controller import LinuxGamepad
 from .library import Game, LibraryStore, import_title_list, launch_game, merge_installed, scan_installed
+from .minecraft import apply_gui_scale
+from .overlay import QuickOverlay
+from .sessions import SessionTracker
+from .spotify import REDIRECT_URI, SpotifyService
+from .window_mode import BorderlessWindowManager
 
 
 PALETTES: dict[str, dict[str, str]] = {
@@ -39,6 +49,9 @@ class GamingHubApplication(Gtk.Application):
         self.store = LibraryStore()
         self.games = self.store.load()
         self.settings = self.store.load_settings()
+        self.spotify = SpotifyService(str(self.settings.get("spotify_client_id", "")))
+        self.artwork_service = ArtworkService()
+        self._artwork_running = False
         self.filtered: list[Game] = []
         self.cards: list[Gtk.Button] = []
         self.selected_index = 0
@@ -49,21 +62,141 @@ class GamingHubApplication(Gtk.Application):
         self.title_label: Gtk.Label | None = None
         self.meta_label: Gtk.Label | None = None
         self.status_label: Gtk.Label | None = None
+        self.controller_label: Gtk.Label | None = None
+        self.clock_label: Gtk.Label | None = None
+        self._last_controller_status = ""
         self.count_label: Gtk.Label | None = None
         self.launch_button: Gtk.Button | None = None
         self._css_provider: Gtk.CssProvider | None = None
+        self.gamepad = LinuxGamepad()
+        self._gamepad_timer_id = 0
+        self._session_timer_id = 0
+        self._clock_timer_id = 0
+        self.overlay: QuickOverlay | None = None
+        self.sessions = SessionTracker(lambda: self.store.save(self.games), self._set_status)
+        self.window_mode = BorderlessWindowManager(self._set_status)
 
     def do_activate(self) -> None:
         if self.window:
             self.window.present()
             return
         self.window = Gtk.ApplicationWindow(application=self, title="Gaming Hub")
+        self.window.connect("notify::is-active", self._window_active_changed)
         self.window.set_default_size(1280, 800)
         self.window.set_size_request(760, 580)
         self._build_ui()
         self.apply_theme()
         self.render_library()
+        self.overlay = QuickOverlay(self, self._show_hub_from_overlay, self.spotify)
         self.window.present()
+        self._gamepad_timer_id = GLib.timeout_add(35, self._poll_gamepad)
+        self._session_timer_id = GLib.timeout_add_seconds(1, self._tick_session)
+        self._clock_timer_id = GLib.timeout_add_seconds(30, self._tick_clock)
+        self._update_clock()
+        if self.controller_label:
+            self.controller_label.set_text(self.gamepad.status)
+        self._last_controller_status = self.gamepad.status
+        self._schedule_artwork_search()
+
+    def do_shutdown(self) -> None:
+        if self._gamepad_timer_id:
+            GLib.source_remove(self._gamepad_timer_id)
+            self._gamepad_timer_id = 0
+        if self._session_timer_id:
+            GLib.source_remove(self._session_timer_id)
+            self._session_timer_id = 0
+        if self._clock_timer_id:
+            GLib.source_remove(self._clock_timer_id)
+            self._clock_timer_id = 0
+        self.sessions.stop(save=True)
+        self.window_mode.close()
+        self.gamepad.close()
+        if self.overlay:
+            self.overlay.close()
+            self.overlay = None
+        Gtk.Application.do_shutdown(self)
+
+    def _tick_session(self) -> bool:
+        self.sessions.tick()
+        return GLib.SOURCE_CONTINUE
+
+    def _tick_clock(self) -> bool:
+        self._update_clock()
+        return GLib.SOURCE_CONTINUE
+
+    def _update_clock(self) -> None:
+        if self.clock_label:
+            self.clock_label.set_text(datetime.now().strftime("%H:%M  ·  %d.%m.%Y"))
+
+    def _window_active_changed(self, window: Gtk.Window, _property: Any) -> None:
+        if window.is_active():
+            self.render_library()
+
+    def _toggle_overlay(self, *_args: Any) -> None:
+        if self.overlay:
+            self.overlay.toggle()
+
+    def _show_hub_from_overlay(self) -> None:
+        if self.overlay:
+            self.overlay.hide_overlay()
+        if self.window:
+            self.window.present()
+
+    def _poll_gamepad(self) -> bool:
+        actions = self.gamepad.poll()
+        if self.gamepad.status != self._last_controller_status:
+            self._last_controller_status = self.gamepad.status
+            if self.controller_label:
+                self.controller_label.set_text(self.gamepad.status)
+        for action in actions:
+            if action == "overlay" and self.overlay:
+                self.overlay.toggle()
+                continue
+            if self.overlay and self.overlay.get_visible():
+                if action in ("left", "up", "category_previous"):
+                    self.overlay.move_selection(-1)
+                elif action in ("right", "down", "category_next"):
+                    self.overlay.move_selection(1)
+                elif action == "activate":
+                    self.overlay.activate_selection()
+                elif action == "back":
+                    self.overlay.hide_overlay()
+                continue
+            if self.window is None or not self.window.is_active():
+                continue
+            if action == "left":
+                self._select_card(self.selected_index - 1)
+            elif action == "right":
+                self._select_card(self.selected_index + 1)
+            elif action == "up":
+                self._cycle_category(-1)
+            elif action == "down":
+                self._cycle_category(1)
+            elif action == "activate":
+                self._launch_selected()
+            elif action == "favorite":
+                self._toggle_favorite()
+            elif action == "back" and self.active_category != "Alle":
+                self.active_category = "Alle"
+                self.selected_index = 0
+                self.render_library()
+            elif action == "category_previous":
+                self._cycle_category(-1)
+            elif action == "category_next":
+                self._cycle_category(1)
+        return GLib.SOURCE_CONTINUE
+
+    def _cycle_category(self, direction: int) -> None:
+        categories = self._categories()
+        if not categories:
+            return
+        try:
+            index = categories.index(self.active_category)
+        except ValueError:
+            index = 0
+        self.active_category = categories[(index + direction) % len(categories)]
+        self.selected_index = 0
+        self.render_library()
 
     def _build_ui(self) -> None:
         assert self.window
@@ -84,12 +217,16 @@ class GamingHubApplication(Gtk.Application):
         brand.append(brand_title)
         brand.append(brand_subtitle)
         header.set_title_widget(brand)
+        self.clock_label = Gtk.Label(label="", xalign=0)
+        self.clock_label.add_css_class("muted")
+        header.pack_start(self.clock_label)
         self.window.set_titlebar(header)
 
         for text, callback in (
             ("＋ Spiel hinzufügen", self._add_game),
             ("Besitzliste", self._import_list),
             ("Installierte finden", self._scan_installed),
+            ("Overlay", self._toggle_overlay),
             ("Design", self._open_theme_settings),
         ):
             button = Gtk.Button(label=text)
@@ -137,7 +274,7 @@ class GamingHubApplication(Gtk.Application):
         carousel_spacer = Gtk.Box()
         carousel_spacer.set_hexpand(True)
         carousel_header.append(carousel_spacer)
-        help_text = Gtk.Label(label="← → WÄHLEN  ·  ENTER STARTET  ·  ★ FAVORIT", xalign=1)
+        help_text = Gtk.Label(label="← → / STICK WÄHLEN  ·  A / ENTER STARTET  ·  Y FAVORIT", xalign=1)
         help_text.add_css_class("muted")
         help_text.add_css_class("eyebrow")
         carousel_header.append(help_text)
@@ -160,7 +297,7 @@ class GamingHubApplication(Gtk.Application):
 
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
         actions.set_halign(Gtk.Align.CENTER)
-        for text, callback in (("★ Favorit", self._toggle_favorite), ("Cover ändern", self._choose_artwork), ("Entfernen", self._remove_selected)):
+        for text, callback in (("Spiel konfigurieren", self._edit_selected), ("★ Favorit", self._toggle_favorite), ("Cover ändern", self._choose_artwork), ("Entfernen", self._remove_selected)):
             button = Gtk.Button(label=text)
             button.connect("clicked", callback)
             actions.append(button)
@@ -169,6 +306,10 @@ class GamingHubApplication(Gtk.Application):
         self.status_label = Gtk.Label(label="Bereit · Spiele und Besitzlisten bleiben lokal auf diesem PC.", xalign=0)
         self.status_label.add_css_class("status-line")
         root.append(self.status_label)
+        self.controller_label = Gtk.Label(label="Controller wird gesucht …", xalign=0)
+        self.controller_label.add_css_class("muted")
+        self.controller_label.add_css_class("eyebrow")
+        root.append(self.controller_label)
 
         key_controller = Gtk.EventControllerKey()
         key_controller.connect("key-pressed", self._on_key_pressed)
@@ -177,6 +318,43 @@ class GamingHubApplication(Gtk.Application):
     def _set_status(self, message: str) -> None:
         if self.status_label:
             self.status_label.set_text(message)
+
+    def _schedule_artwork_search(self) -> None:
+        if self._artwork_running or not self.settings.get("auto_download_artwork"):
+            return
+        candidates = [replace(game) for game in self.games if not game.artwork or not Path(game.artwork).is_file()]
+        if not candidates:
+            return
+        self._artwork_running = True
+
+        def progress(message: str) -> None:
+            GLib.idle_add(self._set_status, message)
+
+        def worker() -> None:
+            try:
+                count = self.artwork_service.download_missing(candidates, self.store.data_dir, progress)
+                error = ""
+            except Exception as exception:
+                count, error = 0, str(exception)
+            GLib.idle_add(self._finish_artwork_search, candidates, count, error)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_artwork_search(self, candidates: list[Game], count: int, error: str) -> bool:
+        self._artwork_running = False
+        if error:
+            self._set_status(f"Automatische Coversuche nicht verfügbar: {error}")
+            return GLib.SOURCE_REMOVE
+        actual = {game.id: game for game in self.games}
+        for candidate in candidates:
+            game = actual.get(candidate.id)
+            if game and candidate.artwork and Path(candidate.artwork).is_file() and (not game.artwork or not Path(game.artwork).is_file()):
+                game.artwork = candidate.artwork
+        if count:
+            self.store.save(self.games)
+            self.render_library()
+            self._set_status(f"{count} Cover über Steam gefunden und lokal gespeichert.")
+        return GLib.SOURCE_REMOVE
 
     def _categories(self) -> list[str]:
         values = {game.category for game in self.games if game.category}
@@ -227,7 +405,9 @@ class GamingHubApplication(Gtk.Application):
         self.selected_index = max(0, min(self.selected_index, len(self.filtered) - 1))
         if self.count_label:
             count = len(self.filtered)
-            self.count_label.set_text(f"{count} Titel in „{self.active_category}“")
+            total_seconds = sum(max(0, game.play_seconds) for game in self.games)
+            total_hours, remaining_seconds = divmod(total_seconds, 3600)
+            self.count_label.set_text(f"{count} Titel in „{self.active_category}“  ·  {total_hours}:{remaining_seconds // 60:02d} Std. insgesamt")
         if not self.filtered:
             empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             empty.set_size_request(440, 280)
@@ -365,7 +545,12 @@ class GamingHubApplication(Gtk.Application):
         adjustment.set_value(max(adjustment.get_lower(), min(target, upper)))
         return GLib.SOURCE_REMOVE
 
-    def _on_key_pressed(self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, _state: Gdk.ModifierType) -> bool:
+    def _on_key_pressed(self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType) -> bool:
+        required = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK
+        if keyval == Gdk.KEY_F9 or (keyval == Gdk.KEY_space and state & required == required):
+            if self.overlay:
+                self.overlay.toggle()
+            return True
         if not self.filtered:
             return False
         if keyval == Gdk.KEY_Left:
@@ -399,15 +584,19 @@ class GamingHubApplication(Gtk.Application):
     def _add_game(self, *_args: Any) -> None:
         assert self.window
         dialog = Gtk.Dialog(title="Spiel zur Bibliothek hinzufügen", transient_for=self.window, modal=True)
-        dialog.set_default_size(520, 430)
+        dialog.set_default_size(620, 650)
         dialog.add_button("Abbrechen", Gtk.ResponseType.CANCEL)
         dialog.add_button("Speichern", Gtk.ResponseType.ACCEPT)
         content = dialog.get_content_area()
-        content.set_spacing(10)
-        content.set_margin_top(18)
-        content.set_margin_bottom(18)
-        content.set_margin_start(20)
-        content.set_margin_end(20)
+        form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        form.set_margin_top(18)
+        form.set_margin_bottom(18)
+        form.set_margin_start(20)
+        form.set_margin_end(20)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_child(form)
+        content.append(scroller)
         name = Gtk.Entry(placeholder_text="Titelname")
         name.set_activates_default(True)
         category = Gtk.DropDown.new_from_strings(["Spiele", "Steam", "Epic Games", "Heroic", "Lutris", "Minecraft", "Apps"])
@@ -416,6 +605,10 @@ class GamingHubApplication(Gtk.Application):
         choose_target.connect("clicked", self._choose_file_for_entry, target, "program")
         arguments = Gtk.Entry(placeholder_text="Argumente (optional)")
         working_directory = Gtk.Entry(placeholder_text="Arbeitsordner (optional)")
+        process_name = Gtk.Entry(placeholder_text="Spielprozess, z. B. java (optional)")
+        options_file = Gtk.Entry(placeholder_text="Minecraft-Instanz/options.txt (optional)")
+        choose_options = Gtk.Button(label="options.txt …")
+        choose_options.connect("clicked", self._choose_file_for_entry, options_file, "options")
         installed = Gtk.CheckButton(label="Auf diesem PC installiert")
         installed.set_active(True)
         artwork = Gtk.Entry(placeholder_text="Cover-Datei (optional)")
@@ -424,22 +617,25 @@ class GamingHubApplication(Gtk.Application):
         choose_artwork = Gtk.Button(label="Cover …")
         choose_artwork.connect("clicked", self._choose_file_for_entry, artwork, "image")
         for label, widget in (("Titel", name), ("Bereich", category), ("Startziel", target), ("Argumente", arguments),
-                              ("Arbeitsordner", working_directory), ("Cover", artwork)):
+                              ("Arbeitsordner", working_directory), ("Spielprozess für Spielzeit (optional)", process_name),
+                              ("Minecraft options.txt (optional)", options_file), ("Cover", artwork)):
             heading = Gtk.Label(label=label, xalign=0)
             heading.add_css_class("field-label")
-            content.append(heading)
-            if widget is artwork or widget is working_directory or widget is target:
+            form.append(heading)
+            if widget is artwork or widget is working_directory or widget is target or widget is options_file:
                 row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 row.append(widget)
-                row.append(choose_artwork if widget is artwork else choose_workdir if widget is working_directory else choose_target)
-                content.append(row)
+                chooser_button = (choose_artwork if widget is artwork else choose_workdir if widget is working_directory
+                                  else choose_options if widget is options_file else choose_target)
+                row.append(chooser_button)
+                form.append(row)
                 if widget is target:
                     note = Gtk.Label(label="Steam: App-ID · Heroic: App-Slug · Lutris: Spiel-Slug. Ausführbare Linux-Dateien, .desktop-Starter und URI-Links werden unterstützt.", wrap=True, xalign=0)
                     note.add_css_class("muted")
-                    content.append(note)
+                    form.append(note)
             else:
-                content.append(widget)
-        content.append(installed)
+                form.append(widget)
+        form.append(installed)
         dialog.set_default_response(Gtk.ResponseType.ACCEPT)
 
         def response(_dialog: Gtk.Dialog, result: int) -> None:
@@ -466,11 +662,13 @@ class GamingHubApplication(Gtk.Application):
                 kind = "uri" if "://" in target_text or target_text.startswith(("steam:", "heroic:", "lutris:")) else "file" if target_text.startswith(("/", "~/", "./")) else "command"
                 entry = Game(name=title, category=category_text, target=target_text, launch_kind=kind, external_id=external_id,
                              arguments=arguments.get_text().strip(), working_directory=working_directory.get_text().strip(),
-                             artwork=artwork.get_text().strip(), installed=installed.get_active())
+                             artwork=artwork.get_text().strip(), process_name=process_name.get_text().strip(),
+                             game_options_file=options_file.get_text().strip(), installed=installed.get_active())
                 self.games.append(entry)
                 self.store.save(self.games)
                 self.render_library()
                 self._set_status(f"{title} wurde lokal zur Bibliothek hinzugefügt.")
+                self._schedule_artwork_search()
             dialog.destroy()
         dialog.connect("response", response)
         dialog.present()
@@ -478,7 +676,7 @@ class GamingHubApplication(Gtk.Application):
     def _choose_file_for_entry(self, _button: Gtk.Button, entry: Gtk.Entry, file_type: str) -> None:
         assert self.window
         chooser = Gtk.FileChooserNative.new(
-            "Coverbild auswählen" if file_type == "image" else "Arbeitsordner auswählen" if file_type == "folder" else "Programm oder Spiel auswählen" if file_type == "program" else "Datei auswählen",
+            "Coverbild auswählen" if file_type == "image" else "Minecraft-options.txt auswählen" if file_type == "options" else "Arbeitsordner auswählen" if file_type == "folder" else "Programm oder Spiel auswählen" if file_type == "program" else "Datei auswählen",
             self.window, Gtk.FileChooserAction.SELECT_FOLDER if file_type == "folder" else Gtk.FileChooserAction.OPEN,
             "Auswählen", "Abbrechen")
         if file_type == "image":
@@ -487,6 +685,11 @@ class GamingHubApplication(Gtk.Application):
             for pattern in ("*.png", "*.jpg", "*.jpeg", "*.webp"):
                 images.add_pattern(pattern)
             chooser.add_filter(images)
+        elif file_type == "options":
+            options = Gtk.FileFilter()
+            options.set_name("Minecraft options.txt")
+            options.add_pattern("options.txt")
+            chooser.add_filter(options)
         chooser.connect("response", lambda native, result: self._file_entry_response(native, result, entry))
         chooser.show()
 
@@ -549,6 +752,7 @@ class GamingHubApplication(Gtk.Application):
             self.store.save(self.games)
             self.render_library()
             self._set_status(f"{len(imported)} nicht installierte Titel aus der Besitzliste importiert.")
+            self._schedule_artwork_search()
         except (OSError, ValueError, UnicodeError) as error:
             self._dialog("Import fehlgeschlagen", f"Die Liste konnte nicht gelesen werden: {error}")
 
@@ -562,8 +766,89 @@ class GamingHubApplication(Gtk.Application):
             self.store.save(self.games)
             self.render_library()
             self._set_status(f"Lokaler Scan: {len(found)} installiert · {added} neue Einträge. Bibliothek bleibt auf diesem PC.")
+            self._schedule_artwork_search()
         except OSError as error:
             self._dialog("Scan fehlgeschlagen", f"Lokale Launcher-Dateien konnten nicht gelesen werden: {error}")
+
+    def _edit_selected(self, *_args: Any) -> None:
+        game = self._selected_game()
+        if game is None:
+            return
+        assert self.window
+        dialog = Gtk.Dialog(title=f"{game.name} konfigurieren", transient_for=self.window, modal=True)
+        dialog.set_default_size(620, 620)
+        dialog.add_button("Abbrechen", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Speichern", Gtk.ResponseType.ACCEPT)
+        content = dialog.get_content_area()
+        form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9)
+        form.set_margin_top(18)
+        form.set_margin_bottom(18)
+        form.set_margin_start(20)
+        form.set_margin_end(20)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_child(form)
+        content.append(scroller)
+
+        def add_field(label_text: str, widget: Gtk.Widget) -> None:
+            label = Gtk.Label(label=label_text, xalign=0)
+            label.add_css_class("field-label")
+            form.append(label)
+            form.append(widget)
+
+        name = Gtk.Entry(text=game.name)
+        category_names = ["Spiele", "Steam", "Epic Games", "Heroic", "Lutris", "Minecraft", "Apps"]
+        if game.category not in category_names:
+            category_names.append(game.category)
+        category = Gtk.DropDown.new_from_strings(category_names)
+        category.set_selected(category_names.index(game.category))
+        target = Gtk.Entry(text=game.target, placeholder_text="Programm, App-ID oder URI")
+        arguments = Gtk.Entry(text=game.arguments, placeholder_text="Argumente (optional)")
+        workdir = Gtk.Entry(text=game.working_directory, placeholder_text="Arbeitsordner (optional)")
+        process = Gtk.Entry(text=game.process_name, placeholder_text="Prozessname, z. B. java")
+        options = Gtk.Entry(text=game.game_options_file, placeholder_text="options.txt (nur Minecraft)")
+        installed = Gtk.CheckButton(label="Auf diesem PC installiert")
+        installed.set_active(game.installed)
+        add_field("Titel", name)
+        add_field("Bereich", category)
+        add_field("Startziel", target)
+        add_field("Argumente", arguments)
+        add_field("Arbeitsordner", workdir)
+        add_field("Prozessname für Spielzeit (optional)", process)
+        options_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        options_row.append(options)
+        choose_options = Gtk.Button(label="options.txt …")
+        choose_options.connect("clicked", self._choose_file_for_entry, options, "options")
+        options_row.append(choose_options)
+        add_field("Minecraft-Instanzdatei (optional)", options_row)
+        form.append(installed)
+
+        def response(win: Gtk.Dialog, result: int) -> None:
+            if result == Gtk.ResponseType.ACCEPT:
+                updated_name = name.get_text().strip()
+                if not updated_name:
+                    self._dialog("Titel fehlt", "Bitte gib dem Spiel einen Namen.")
+                    return
+                game.name = updated_name
+                game.category = category_names[category.get_selected()]
+                game.target = target.get_text().strip()
+                game.arguments = arguments.get_text().strip()
+                game.working_directory = workdir.get_text().strip()
+                game.process_name = process.get_text().strip()
+                game.game_options_file = options.get_text().strip()
+                game.installed = installed.get_active()
+                game.launch_kind = ("uri" if "://" in game.target or game.target.startswith(("steam:", "heroic:", "lutris:"))
+                                    else "file" if game.target.startswith(("/", "~/", "./")) else "command")
+                if game.category.casefold() == "steam" and game.target.isdigit():
+                    game.external_id = f"steam:{game.target}"
+                    game.target = f"steam://rungameid/{game.target}"
+                    game.launch_kind = "uri"
+                self.store.save(self.games)
+                self.render_library()
+                self._set_status(f"{game.name} wurde aktualisiert.")
+            win.destroy()
+        dialog.connect("response", response)
+        dialog.present()
 
     def _selected_game(self) -> Game | None:
         return self.filtered[self.selected_index] if self.filtered else None
@@ -574,8 +859,18 @@ class GamingHubApplication(Gtk.Application):
             self._set_status("Wähle zuerst einen Titel aus.")
             return
         try:
+            scale_status = apply_gui_scale(game, int(self.settings.get("minecraft_gui_scale", 0)))
             launch_game(game)
-            self._set_status(f"{game.name} wird gestartet.")
+            if game.category.casefold() != "apps":
+                self.sessions.start(game)
+                if game.category.casefold() == "minecraft" and self.settings.get("borderless_minecraft"):
+                    self.window_mode.start(game.process_name or "java")
+                if self.window:
+                    self.window.minimize()
+            else:
+                self._set_status(f"{game.name} wird gestartet.")
+            if scale_status:
+                self._set_status(scale_status)
         except Exception as error:
             self._dialog("Spiel konnte nicht gestartet werden", str(error))
 
@@ -643,39 +938,67 @@ class GamingHubApplication(Gtk.Application):
     def _open_theme_settings(self, *_args: Any) -> None:
         assert self.window
         dialog = Gtk.Dialog(title="Design & Lesbarkeit", transient_for=self.window, modal=True)
-        dialog.set_default_size(560, 500)
+        dialog.set_default_size(620, 650)
         dialog.add_button("Abbrechen", Gtk.ResponseType.CANCEL)
         dialog.add_button("Speichern", Gtk.ResponseType.ACCEPT)
         content = dialog.get_content_area()
-        content.set_spacing(10)
-        content.set_margin_top(18)
-        content.set_margin_bottom(18)
-        content.set_margin_start(20)
-        content.set_margin_end(20)
+        form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        form.set_margin_top(18)
+        form.set_margin_bottom(18)
+        form.set_margin_start(20)
+        form.set_margin_end(20)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_child(form)
+        content.append(scroller)
 
         def add_choice(label: str, options: list[tuple[str, str]], current: str) -> tuple[Gtk.DropDown, list[str]]:
             heading = Gtk.Label(label=label, xalign=0)
             heading.add_css_class("field-label")
-            content.append(heading)
+            form.append(heading)
             dropdown = Gtk.DropDown.new_from_strings([name for name, _value in options])
             values = [value for _name, value in options]
             dropdown.set_selected(max(0, values.index(current) if current in values else 0))
-            content.append(dropdown)
+            form.append(dropdown)
             return dropdown, values
 
         style, style_values = add_choice("Oberflächenstil", [("Liquid Glass", "liquid-glass"), ("Soft Studio", "soft-studio"), ("Arcade Pixel", "arcade-pixel")], self.settings["ui_style"])
         palette, palette_values = add_choice("Farbpalette", [("Material Nacht", "material-dark"), ("Porzellan Hell", "paper-light"), ("Mitternachtsblau", "midnight-blue"), ("Hoher Kontrast · Dunkel", "contrast-dark"), ("Hoher Kontrast · Hell", "contrast-light")], self.settings["palette"])
         atmosphere, atmosphere_values = add_choice("Atmosphäre", [("Keine", "none"), ("Cover-Licht", "cover-ambient"), ("Aurora", "aurora"), ("Glut", "ember")], self.settings["atmosphere"])
         density, density_values = add_choice("Informationsdichte", [("Komfortabel", "comfortable"), ("Kompakt", "compact")], self.settings["density"])
+        scale_label = Gtk.Label(label="Minecraft GUI-Skalierung (nur ausgewählte options.txt)", xalign=0)
+        scale_label.add_css_class("field-label")
+        form.append(scale_label)
+        minecraft_scale = Gtk.DropDown.new_from_strings(["Unverändert", "1", "2", "3", "4"])
+        minecraft_scale.set_selected(int(self.settings.get("minecraft_gui_scale", 0)))
+        form.append(minecraft_scale)
+        borderless_minecraft = Gtk.CheckButton(label="Minecraft-Fenster unter X11 randlos über die Anzeige ziehen (experimentell)")
+        borderless_minecraft.set_active(self.settings.get("borderless_minecraft", False))
+        form.append(borderless_minecraft)
+        borderless_note = Gtk.Label(label="Nur für neu gestartete Java-Fenster unter X11. Benötigt wmctrl, xprop und xrandr; unter Wayland nicht verfügbar. Rahmen und Fenstergröße werden beim Spielende bzw. Hub-Schließen wiederhergestellt.", wrap=True, xalign=0)
+        borderless_note.add_css_class("muted")
+        form.append(borderless_note)
+        spotify_label = Gtk.Label(label="Spotify Client-ID (optional)", xalign=0)
+        spotify_label.add_css_class("field-label")
+        form.append(spotify_label)
+        spotify_client_id = Gtk.Entry(text=self.settings.get("spotify_client_id", ""), placeholder_text="Spotify Developer Dashboard → App → Client ID")
+        spotify_client_id.set_visibility(True)
+        form.append(spotify_client_id)
+        spotify_redirect = Gtk.Label(label=f"Redirect URI in Spotify registrieren: {REDIRECT_URI}", wrap=True, xalign=0)
+        spotify_redirect.add_css_class("muted")
+        form.append(spotify_redirect)
+        auto_artwork = Gtk.CheckButton(label="Cover automatisch über Steam suchen (Spieltitel werden an Steam gesendet)")
+        auto_artwork.set_active(self.settings.get("auto_download_artwork", False))
+        form.append(auto_artwork)
         high_contrast = Gtk.CheckButton(label="Hoher Kontrast erzwingen · hat Vorrang vor Stil und Atmosphäre")
         high_contrast.set_active(self.settings["high_contrast"])
         reduce_motion = Gtk.CheckButton(label="Bewegung reduzieren")
         reduce_motion.set_active(self.settings["reduce_motion"])
-        content.append(high_contrast)
-        content.append(reduce_motion)
+        form.append(high_contrast)
+        form.append(reduce_motion)
         info = Gtk.Label(label="Stil, Palette, Atmosphäre und Dichte sind getrennte Achsen. Einstellungen und Bibliothek werden lokal gespeichert.", wrap=True, xalign=0)
         info.add_css_class("muted")
-        content.append(info)
+        form.append(info)
 
         def response(win: Gtk.Dialog, result: int) -> None:
             if result == Gtk.ResponseType.ACCEPT:
@@ -684,11 +1007,17 @@ class GamingHubApplication(Gtk.Application):
                     "palette": palette_values[palette.get_selected()],
                     "atmosphere": atmosphere_values[atmosphere.get_selected()],
                     "density": density_values[density.get_selected()],
+                    "minecraft_gui_scale": minecraft_scale.get_selected(),
+                    "borderless_minecraft": borderless_minecraft.get_active(),
+                    "spotify_client_id": spotify_client_id.get_text().strip(),
+                    "auto_download_artwork": auto_artwork.get_active(),
                     "high_contrast": high_contrast.get_active(),
                     "reduce_motion": reduce_motion.get_active(),
                 })
                 self.store.save_settings(self.settings)
+                self.spotify.set_client_id(self.settings["spotify_client_id"])
                 self.apply_theme()
+                self._schedule_artwork_search()
             win.destroy()
         dialog.connect("response", response)
         dialog.present()

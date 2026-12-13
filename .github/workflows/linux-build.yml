@@ -24,7 +24,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install Arch build tools and runtime dependencies
-        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject shadow util-linux xorg-server-xvfb
+        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject python-evdev python-secretstorage shadow util-linux xorg-server-xvfb
       - uses: actions/checkout@v4
       - name: Launch GTK window in a virtual display
         env:

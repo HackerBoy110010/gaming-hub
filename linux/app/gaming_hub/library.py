@@ -25,6 +25,8 @@ class Game:
     working_directory: str = ""
     external_id: str = ""
     artwork: str = ""
+    process_name: str = ""
+    game_options_file: str = ""
     installed: bool = True
     favorite: bool = False
     play_seconds: int = 0
@@ -50,11 +52,25 @@ class Game:
         aliases = {
             "id": "id", "name": "name", "category": "category", "target": "target",
             "launchkind": "launch_kind", "arguments": "arguments", "workingdirectory": "working_directory", "externalid": "external_id",
-            "artworkpath": "artwork", "artwork": "artwork", "isinstalled": "installed",
+            "artworkpath": "artwork", "artwork": "artwork", "processname": "process_name",
+            "gameoptionsfile": "game_options_file", "isinstalled": "installed",
             "installed": "installed", "isfavorite": "favorite", "favorite": "favorite",
             "playseconds": "play_seconds", "play_seconds": "play_seconds",
         }
         normalized = {aliases[key.casefold()]: value for key, value in data.items() if key.casefold() in aliases}
+        text_fields = ("id", "name", "category", "target", "launch_kind", "arguments", "working_directory", "external_id",
+                       "artwork", "process_name", "game_options_file")
+        for key in text_fields:
+            if not isinstance(normalized.get(key), str):
+                normalized.pop(key, None)
+        for key in ("installed", "favorite"):
+            if not isinstance(normalized.get(key), bool):
+                normalized.pop(key, None)
+        seconds = normalized.get("play_seconds")
+        if isinstance(seconds, bool) or not isinstance(seconds, int):
+            normalized.pop("play_seconds", None)
+        else:
+            normalized["play_seconds"] = max(0, seconds)
         kind = normalized.get("launch_kind")
         if isinstance(kind, str):
             normalized["launch_kind"] = {"uri": "uri", "executable": "command", "shortcut": "file"}.get(kind.casefold(), kind.casefold())
@@ -109,6 +125,10 @@ class LibraryStore:
             "density": "comfortable",
             "high_contrast": False,
             "reduce_motion": False,
+            "minecraft_gui_scale": 0,
+            "borderless_minecraft": False,
+            "spotify_client_id": "",
+            "auto_download_artwork": False,
         }
         try:
             saved = json.loads(self.settings_path.read_text(encoding="utf-8"))
@@ -131,13 +151,27 @@ class LibraryStore:
         for key, options in allowed.items():
             if defaults.get(key) not in options:
                 defaults[key] = safe_values[key]
-        for key in ("high_contrast", "reduce_motion"):
+        for key in ("high_contrast", "reduce_motion", "auto_download_artwork", "borderless_minecraft"):
             defaults[key] = defaults.get(key) is True
+        scale = defaults.get("minecraft_gui_scale")
+        defaults["minecraft_gui_scale"] = scale if isinstance(scale, int) and not isinstance(scale, bool) and 0 <= scale <= 4 else 0
+        client_id = defaults.get("spotify_client_id")
+        defaults["spotify_client_id"] = client_id.strip()[:128] if isinstance(client_id, str) else ""
         return defaults
 
     def save_settings(self, settings: dict[str, Any]) -> None:
         self.config_dir.mkdir(parents=True, exist_ok=True)
-        self.settings_path.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+        content = json.dumps(settings, ensure_ascii=False, indent=2)
+        fd, temporary = tempfile.mkstemp(prefix="settings-", suffix=".tmp", dir=self.config_dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.settings_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
 
 def clean_name(value: Any) -> str:

@@ -2,11 +2,11 @@
 
 Ein lokaler Gaming-Hub für Windows und Linux. Die Windows-Ausgabe ist ein controller-tauglicher Couch-Hub mit WPF sowie XInput/DirectInput. Für Arch Linux und CachyOS gibt es zusätzlich eine native GTK-4-Ausgabe unter [`linux/`](linux/README.md). Bibliotheken bleiben lokal; Gaming Hub hat keinen eigenen Cloud-Account und keine Telemetrie. Die Windows-Spotify-Funktion ist optional und benötigt eine separate Spotify-Autorisierung.
 
-> **Status:** Windows- und Linux-Ausgaben werden getrennt gepflegt. Die Linux-Ausgabe ist eine native GTK-4-Erstausgabe; ihre Funktionen und Grenzen stehen in [`linux/README.md`](linux/README.md).
+> **Status:** Windows und Linux erhalten plattformgerechte Oberflächen mit gemeinsamer Funktionsbasis. Die native GTK-4-Ausgabe wird schrittweise an Windows angeglichen; ein Stand der Funktionen und Plattformgrenzen steht in [`linux/README.md`](linux/README.md).
 
 ## Linux: Arch Linux & CachyOS
 
-Für CachyOS gelten dieselben Schritte wie für Arch Linux. Die native Linux-App verwendet GTK 4. Zur Installation: [`linux/INSTALLATION.md`](linux/INSTALLATION.md); Funktionsumfang und bekannte Unterschiede: [`linux/README.md`](linux/README.md).
+Für CachyOS gelten dieselben Schritte wie für Arch Linux. Im [Releases-Bereich](https://github.com/HackerBoy110010/gaming-hub/releases) das Asset `gaming-hub-linux-…-any.pkg.tar.zst` laden und mit `sudo pacman -U ~/Downloads/DATEINAME.pkg.tar.zst` installieren. Die vollständige [Download-/Installationsanleitung](linux/INSTALLATION.md) und den aktuellen [Funktionsstand](linux/README.md) findest du hier.
 
 ## Windows starten
 
@@ -48,7 +48,7 @@ Der Hub startet die Verknüpfung; er liest keine privaten Launcher-Datenbanken a
 
 ## Cover und Spielbilder
 
-Fehlende Cover werden standardmäßig automatisch gesucht: Bei Steam-Importen nutzt Gaming Hub die lokale Steam-App-ID; für andere Spiele wird der Titel an die öffentliche Steam-Suche gesendet. Ein Cover wird nur übernommen, wenn der gefundene Titel exakt übereinstimmt. Die Bilddatei wird lokal unter `%LOCALAPPDATA%\\GamingHub\\Artwork` zwischengespeichert. Nicht gefundene oder nicht auf Steam gelistete Spiele behalten ihr Fallback.
+In der Windows-Ausgabe werden fehlende Cover standardmäßig automatisch gesucht: Bei Steam-Importen nutzt Gaming Hub die lokale Steam-App-ID; für andere Spiele wird der Titel an die öffentliche Steam-Suche gesendet. Ein Cover wird nur übernommen, wenn der gefundene Titel exakt übereinstimmt. Die Bilddatei wird lokal unter `%LOCALAPPDATA%\\GamingHub\\Artwork` zwischengespeichert. Nicht gefundene oder nicht auf Steam gelistete Spiele behalten ihr Fallback. In der Linux-Ausgabe ist diese optionale Suche standardmäßig ausgeschaltet.
 
 Du kannst ein eigenes JPG-, PNG- oder BMP-Bild beim Hinzufügen wählen oder über das Optionsmenü einer Spielekachel ändern. **Einstellungen → Coverbilder** schaltet die automatische Suche aus. Bei Steam-Importen wird keine Bibliothek oder Konto-ID übertragen; bei der Titelsuche wird nur der Spielname an Steam gesendet.
 

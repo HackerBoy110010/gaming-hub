@@ -1,16 +1,20 @@
 pkgname=gaming-hub-linux
-pkgver=0.1.2
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Native GTK4 game library for Arch Linux and CachyOS'
 arch=('any')
 url='https://github.com/HackerBoy110010/gaming-hub'
 license=('MIT')
-depends=('gtk4' 'python' 'python-gobject')
+depends=('gtk4' 'python' 'python-gobject' 'python-evdev' 'python-secretstorage')
 optdepends=(
   'steam: run and scan Steam games'
   'lutris: run Lutris-managed games'
   'flatpak: run sandboxed Steam/Heroic installations'
   'wine: run Windows executables directly'
+  'playerctl: control MPRIS media players from the overlay'
+  'wmctrl: keep the overlay above windows and manage Minecraft windows on X11'
+  'xorg-xprop: adjust and restore Minecraft window decorations on X11'
+  'xorg-xrandr: detect the monitor size for borderless Minecraft on X11'
 )
 source=()
 sha256sums=()

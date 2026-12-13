@@ -45,12 +45,14 @@ class LibraryTests(unittest.TestCase):
             "Id": "windows-id", "Name": "Windows Import", "Category": "Steam",
             "LaunchKind": "Uri", "Target": "steam://rungameid/321", "ExternalId": "steam:321",
             "ArtworkPath": "/copied/artwork.png", "IsInstalled": False, "IsFavorite": True,
-            "PlaySeconds": 180,
+            "ProcessName": "javaw", "GameOptionsFile": "/instance/options.txt", "PlaySeconds": 180,
         })
         self.assertEqual(game.id, "windows-id")
         self.assertEqual(game.launch_kind, "uri")
         self.assertFalse(game.installed)
         self.assertTrue(game.favorite)
+        self.assertEqual(game.process_name, "javaw")
+        self.assertEqual(game.game_options_file, "/instance/options.txt")
         self.assertEqual(game.play_seconds, 180)
 
     def test_invalid_theme_settings_fall_back_to_safe_defaults(self) -> None:
@@ -62,6 +64,16 @@ class LibraryTests(unittest.TestCase):
             self.assertEqual(settings["ui_style"], "liquid-glass")
             self.assertEqual(settings["palette"], "material-dark")
             self.assertFalse(settings["high_contrast"])
+            self.assertEqual(settings["minecraft_gui_scale"], 0)
+
+    def test_minecraft_scale_settings_accept_only_zero_through_four(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            store = LibraryStore(Path(temporary) / "data", Path(temporary) / "config")
+            store.config_dir.mkdir(parents=True)
+            store.settings_path.write_text(json.dumps({"minecraft_gui_scale": 3}), encoding="utf-8")
+            self.assertEqual(store.load_settings()["minecraft_gui_scale"], 3)
+            store.settings_path.write_text(json.dumps({"minecraft_gui_scale": 8}), encoding="utf-8")
+            self.assertEqual(store.load_settings()["minecraft_gui_scale"], 0)
 
     def test_store_round_trip(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

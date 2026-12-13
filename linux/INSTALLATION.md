@@ -2,7 +2,7 @@
 
 Diese Anleitung gilt für **Arch Linux und CachyOS**. CachyOS ist Arch-basiert und verwendet denselben `pacman`-/`makepkg`-Ablauf. Die Linux-Ausgabe ist eine eigenständige GTK-4-App; sie ist nicht die Windows-WPF-App unter Wine.
 
-> **Status:** Gaming Hub Linux ist eine frühe Ausgabe. Die Anleitung beschreibt den vorgesehenen Installationsweg über den mitgelieferten PKGBUILD. Es gibt derzeit kein offizielles AUR-Paket oder signiertes Gaming-Hub-Pacman-Repository.
+> **Status:** Für Arch Linux und CachyOS gibt es ein installierbares Release-Paket. Ein offizielles AUR-Paket oder signiertes Gaming-Hub-Pacman-Repository ist nicht eingerichtet.
 
 ## 1. Voraussetzungen
 
@@ -16,9 +16,20 @@ System und Paketdatenbank zuerst aktualisieren:
 sudo pacman -Syu
 ```
 
+## Schnellinstallation aus dem Release (empfohlen)
+
+1. Öffne die [Gaming-Hub-Releases](https://github.com/HackerBoy110010/gaming-hub/releases) und wähle beim neuesten Build das Asset `gaming-hub-linux-0.2.0-1-any.pkg.tar.zst`.
+2. Installiere das heruntergeladene Paket (Paketname bleibt auch bei zukünftigen Versionsnummern gleich):
+   ```bash
+   sudo pacman -U ~/Downloads/gaming-hub-linux-0.2.0-1-any.pkg.tar.zst
+   ```
+3. Starte **Gaming Hub** aus dem Anwendungsmenü oder mit `gaming-hub-linux`.
+
+Pacman installiert dabei automatisch die benötigten Laufzeitabhängigkeiten. Zum Aktualisieren lädst du das neue `gaming-hub-linux-…-any.pkg.tar.zst` aus einem neueren Release und führst `sudo pacman -U "$HOME/Downloads/DATEINAME.pkg.tar.zst"` mit dem tatsächlich heruntergeladenen Dateinamen aus. Bibliothek und Einstellungen bleiben im Home-Verzeichnis erhalten.
+
 ## 2. Projektordner laden
 
-Wenn der Gaming-Hub-Ordner noch nicht auf deinem Rechner liegt, klone den aktuellen Entwicklungsbranch (dort liegt die Linux-Ausgabe derzeit):
+Wenn du lieber aus dem Quellcode starten oder selbst bauen möchtest, klone den Entwicklungsbranch:
 
 ```bash
 cd ~
@@ -32,7 +43,7 @@ Der Projektordner liegt danach unter `~/gaming-hub`. Falls du den Ordner bereits
 Öffne ein Terminal im geklonten Gaming-Hub-Projektordner und installiere die Laufzeitabhängigkeiten:
 
 ```bash
-sudo pacman -S --needed gtk4 python python-gobject
+sudo pacman -S --needed gtk4 python python-gobject python-evdev python-secretstorage
 cd ~/gaming-hub/linux
 ./run.sh
 ```
@@ -51,7 +62,7 @@ Das startet die App direkt aus dem Quellcode. Dieser Weg installiert keinen Men�
 Im Gaming-Hub-Repository in den Ordner `linux` wechseln und die Build-Werkzeuge sowie Laufzeitabhängigkeiten installieren:
 
 ```bash
-sudo pacman -S --needed base-devel gtk4 python python-gobject
+sudo pacman -S --needed base-devel gtk4 python python-gobject python-evdev python-secretstorage
 cd ~/gaming-hub/linux
 makepkg -si
 ```
@@ -76,7 +87,9 @@ Gaming Hub installiert keine Spiele und keine Launcher. Installiere die Launcher
 - **Eigene Linux-Spiele:** Über **Spiel hinzufügen** kannst du einen Programmpfad oder Befehl sowie optionale Argumente und einen Arbeitsordner angeben. Für einen Pfad mit Leerzeichen verwende im Dialog **Programm …**, statt ihn von Hand in das Befehlsfeld zu schreiben.
 - **Windows-EXE:** Wenn Wine installiert ist, kann Gaming Hub eine ausgewählte `.exe` damit starten. Für Steam-Spiele unter Proton oder Spiele in Heroic/Lutris sollte der Start über den jeweiligen Launcher erfolgen.
 
-Steam, Lutris, Flatpak und Wine sind optionale Programme und werden nicht automatisch mit Gaming Hub installiert. Installiere sie über die für dein System passende Quelle. Die Verfügbarkeit einzelner Pakete kann von aktivierten Arch-Repositories abhängen.
+Steam, Lutris, Flatpak, Wine, `playerctl` und `wmctrl` sind optionale Programme und werden nicht alle automatisch mit Gaming Hub installiert. Installiere sie über die für dein System passende Quelle. Die Verfügbarkeit einzelner Pakete kann von aktivierten Arch-Repositories abhängen.
+
+Für Spotify trägst du unter **Design → Lesbarkeit** deine Spotify Client-ID ein und registrierst dort angezeigte Redirect URI im Spotify Developer Dashboard. Danach im Overlay **Spotify verbinden** wählen und die Anmeldung genehmigen. „Gefällt mir“-Speichern erfolgt erst nach Klick. Dazu muss ein Secret-Service-Schlüsselbund wie KWallet oder GNOME Keyring aktiv sein; Tokens werden nicht als Klartextdatei gespeichert.
 
 ## 6. Bibliothek füllen und Spiele starten
 
@@ -84,7 +97,9 @@ Steam, Lutris, Flatpak und Wine sind optionale Programme und werden nicht automa
 2. **Installierte finden** wählen, um lokale Steam-, Heroic- und Lutris-Einträge zu übernehmen.
 3. Nicht installierte Titel über **Besitzliste** aus JSON, CSV oder TXT importieren. Beim Import den passenden Bereich auswählen. Alternativ **Spiel hinzufügen** verwenden.
 4. Ein Spiel im Rondell auswählen und **Jetzt spielen** drücken. Mit **←/→** wechselst du die Auswahl, **Enter** startet den gewählten Titel.
-5. Wenn ein eigener Eintrag nicht startet, kontrolliere Startziel, Argumente, Arbeitsordner und die Installation des zugehörigen Launchers.
+5. Für Spielzeitmessung beim manuellen Eintrag optional den tatsächlichen Prozessnamen setzen (Minecraft Java: `java`; Windows-Einträge mit `javaw` werden automatisch zu `java` übersetzt).
+6. Minecraft-GUI-Stufe unter **Design** wählen und beim Minecraft-Eintrag nur die zugehörige Instanz-`options.txt` auswählen. Die Änderung erfolgt vor dem Spielstart, nur wenn Java nicht läuft; Gaming Hub legt daneben einmalig `options.txt.gaminghub.bak` an.
+7. Wenn ein eigener Eintrag nicht startet, kontrolliere Startziel, Argumente, Arbeitsordner und die Installation des zugehörigen Launchers.
 
 Der Launcher-Scan liest lokale Konfigurationsdateien. Gaming Hub fragt dafür keine Konten oder Online-Bibliotheken ab. Besitzlisten werden als Titelnamen verarbeitet, nicht als ausführbare Befehle.
 
@@ -120,7 +135,7 @@ Deine Bibliothek, Cover und Einstellungen im Home-Verzeichnis werden dabei nicht
 Die GTK-Python-Bindings fehlen. Installiere sie nach:
 
 ```bash
-sudo pacman -S --needed gtk4 python-gobject
+sudo pacman -S --needed gtk4 python-gobject python-evdev python-secretstorage
 ```
 
 ### `./run.sh: Permission denied`
@@ -146,6 +161,10 @@ Prüfe zuerst, ob Steam selbst startet und das Spiel in Steam installiert ist. B
 
 Besitzlisten-Einträge werden absichtlich als nicht installiert angelegt. Installiere den Titel über den Launcher und wähle anschließend erneut **Installierte finden**. Ein manueller Eintrag lässt sich auch beim Hinzufügen als installiert markieren.
 
+### Controller wird nicht erkannt oder steuert den Hub nicht
+
+Der Hub nutzt `python-evdev` und verarbeitet Eingaben nur, solange sein Fenster aktiv ist. Prüfe, ob das Paket installiert ist und die Desktop-Sitzung Zugriff auf den Controller unter `/dev/input` hat. Der Hub ändert keine Geräteberechtigungen; verwende keine globalen `chmod 666`-Regeln. Spiele erhalten Controller-Eingaben weiterhin ebenfalls.
+
 ### Schwarzes oder fehlendes Cover
 
-Ein Bild muss lokal als PNG, JPG oder WebP lesbar sein. Über **Cover ändern** kannst du ein neues Bild auswählen. Die Linux-Ausgabe lädt Cover derzeit nicht automatisch aus dem Internet.
+Über **Cover ändern** kannst du ein lokales Bild auswählen. Alternativ kannst du unter **Design & Lesbarkeit** die Steam-Cover-Suche ausdrücklich aktivieren; dabei wird der Spieltitel an die öffentliche Steam-Suche gesendet und das gefundene Bild lokal gespeichert. Ist die Suche ausgeschaltet, lädt Gaming Hub keine Cover aus dem Internet.

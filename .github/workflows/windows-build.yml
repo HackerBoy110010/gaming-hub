@@ -8,7 +8,7 @@ on:
   pull_request:
 
 jobs:
-  build:
+  windows-build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,24 +33,76 @@ jobs:
           $metadata | ConvertTo-Json | Set-Content .\publish\build-info.json -Encoding utf8
           Copy-Item .\tools\Install-GamingHub.ps1 .\publish\Install-GamingHub.ps1
           Copy-Item .\tools\Install-GamingHub.cmd .\publish\Install-GamingHub.cmd
-      - name: Upload installable Windows package
+      - name: Upload Windows package for release assembly
         uses: actions/upload-artifact@v4
         with:
           name: GamingHub-win-x64
           path: .\publish\
           if-no-files-found: error
           retention-days: 90
-      - name: Publish downloadable build for in-app updates
-        if: github.event_name == 'push'
-        shell: pwsh
+
+  linux-package:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install Arch build tools and runtime dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject python-evdev python-secretstorage shadow util-linux xorg-server-xvfb
+      - uses: actions/checkout@v4
+      - name: Compile and test Linux edition
+        env:
+          PYTHONPATH: linux/app
+          XDG_DATA_HOME: /tmp/gaming-hub-test-data
+          XDG_CONFIG_HOME: /tmp/gaming-hub-test-config
+        run: |
+          python -m py_compile linux/app/gaming_hub/*.py linux/tests/*.py
+          python -m unittest discover -s linux/tests -v
+          xvfb-run -a python linux/tests/gtk_smoke.py
+      - name: Build CachyOS/Arch package
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" bash -c 'cd "$GITHUB_WORKSPACE/linux" && makepkg --noconfirm --cleanbuild'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gaming-hub-linux-arch
+          path: linux/gaming-hub-linux-*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-release:
+    if: github.event_name == 'push'
+    needs: [windows-build, linux-package]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: GamingHub-win-x64
+          path: release/windows
+      - name: Download Arch/CachyOS package
+        uses: actions/download-artifact@v4
+        with:
+          name: gaming-hub-linux-arch
+          path: release/linux
+      - name: Bundle Windows build and create checksums
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          root = pathlib.Path('release/windows')
+          archive = pathlib.Path('release/GamingHub-win-x64.zip')
+          with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=8) as output:
+              for path in root.rglob('*'):
+                  if path.is_file():
+                      output.write(path, path.relative_to(root))
+          for path in [archive, *pathlib.Path('release/linux').glob('*.pkg.tar.zst')]:
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              path.with_name(path.name + '.sha256').write_text(f'{digest}  {path.name}\n', encoding='ascii')
+          PY
+      - name: Publish Windows and Linux downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Compress-Archive -Path .\publish\* -DestinationPath .\GamingHub-win-x64.zip -CompressionLevel Optimal -Force
-          $packageHash = (Get-FileHash .\GamingHub-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          $checksumPath = '.\GamingHub-win-x64.zip.sha256'
-          Set-Content -Path $checksumPath -Value "$packageHash  GamingHub-win-x64.zip" -Encoding ascii
-          $tag = "build-$env:GITHUB_RUN_ID"
-          $notes = "Commit: $env:GITHUB_SHA`nBranch: $env:GITHUB_REF_NAME`nBuilt: $([DateTime]::UtcNow.ToString('o'))"
-          gh release create $tag .\GamingHub-win-x64.zip $checksumPath --repo $env:GITHUB_REPOSITORY --title "Gaming Hub build $env:GITHUB_RUN_NUMBER" --notes $notes --prerelease --target $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { throw 'Could not publish GitHub release for the in-app updater.' }
+          tag="build-${GITHUB_RUN_ID}"
+          printf 'Commit: %s\nBranch: %s\nBuilt: %s\n\nAssets include Windows x64 and Arch/CachyOS Linux packages.\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" "$(date -u +%FT%TZ)" > release-notes.txt
+          gh release create "$tag" release/GamingHub-win-x64.zip release/GamingHub-win-x64.zip.sha256 release/linux/*.pkg.tar.zst release/linux/*.pkg.tar.zst.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "Gaming Hub build $GITHUB_RUN_NUMBER" --notes-file release-notes.txt --prerelease --target "$GITHUB_SHA"
