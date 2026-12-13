@@ -35,8 +35,8 @@ else
   status=$?
   cat "$runtime_dir/app.log"
   cat "$runtime_dir/weston.log"
-  app_summary="$(tr '\n' ' ' <"$runtime_dir/app.log" | cut -c1-900)"
-  weston_summary="$(tr '\n' ' ' <"$runtime_dir/weston.log" | cut -c1-900)"
+  app_summary="$(tail -c 1200 "$runtime_dir/app.log" | tr '\n' ' ')"
+  weston_summary="$(tail -c 1200 "$runtime_dir/weston.log" | tr '\n' ' ')"
   echo "::error title=Wayland GTK smoke failed::exit=$status app=[$app_summary] weston=[$weston_summary]"
   exit "$status"
 fi
