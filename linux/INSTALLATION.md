@@ -18,10 +18,10 @@ sudo pacman -Syu
 
 ## Schnellinstallation aus dem Release (empfohlen)
 
-1. Öffne die [Gaming-Hub-Releases](https://github.com/HackerBoy110010/gaming-hub/releases) und wähle beim neuesten Build das Asset `gaming-hub-linux-0.2.0-1-any.pkg.tar.zst`.
-2. Installiere das heruntergeladene Paket (Paketname bleibt auch bei zukünftigen Versionsnummern gleich):
+1. Öffne die [Gaming-Hub-Releases](https://github.com/HackerBoy110010/gaming-hub/releases) und lade das Paket `gaming-hub-linux-0.2.1-1-any.pkg.tar.zst` herunter.
+2. Installiere es (bei späteren Releases kann der Dateiname eine andere Versionsnummer enthalten):
    ```bash
-   sudo pacman -U ~/Downloads/gaming-hub-linux-0.2.0-1-any.pkg.tar.zst
+   sudo pacman -U ~/Downloads/gaming-hub-linux-0.2.1-1-any.pkg.tar.zst
    ```
 3. Starte **Gaming Hub** aus dem Anwendungsmenü oder mit `gaming-hub-linux`.
 

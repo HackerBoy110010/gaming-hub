@@ -24,7 +24,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install Arch build tools and runtime dependencies
-        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject python-evdev python-secretstorage shadow util-linux xorg-server-xvfb
+        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject python-evdev python-secretstorage shadow util-linux weston xorg-server-xvfb
       - uses: actions/checkout@v4
       - name: Launch GTK window in a virtual display
         env:
@@ -32,6 +32,10 @@ jobs:
           XDG_DATA_HOME: /tmp/gaming-hub-test-data
           XDG_CONFIG_HOME: /tmp/gaming-hub-test-config
         run: xvfb-run -a python linux/tests/gtk_smoke.py
+      - name: Launch GTK app on a headless Wayland compositor and add a game
+        env:
+          PYTHONPATH: linux/app
+        run: bash linux/tests/wayland_smoke.sh
       - name: Build CachyOS/Arch package
         run: |
           useradd --create-home builder

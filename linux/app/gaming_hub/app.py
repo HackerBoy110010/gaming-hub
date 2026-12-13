@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 import threading
 from dataclasses import replace
 from datetime import datetime
@@ -67,6 +68,8 @@ class GamingHubApplication(Gtk.Application):
         self._last_controller_status = ""
         self.count_label: Gtk.Label | None = None
         self.launch_button: Gtk.Button | None = None
+        self.add_game_button: Gtk.Button | None = None
+        self.active_add_dialog: Gtk.Dialog | None = None
         self._css_provider: Gtk.CssProvider | None = None
         self.gamepad = LinuxGamepad()
         self._gamepad_timer_id = 0
@@ -82,8 +85,9 @@ class GamingHubApplication(Gtk.Application):
             return
         self.window = Gtk.ApplicationWindow(application=self, title="Gaming Hub")
         self.window.connect("notify::is-active", self._window_active_changed)
-        self.window.set_default_size(1280, 800)
+        self.window.set_default_size(1360, 760)
         self.window.set_size_request(760, 580)
+        self.window.maximize()
         self._build_ui()
         self.apply_theme()
         self.render_library()
@@ -208,30 +212,49 @@ class GamingHubApplication(Gtk.Application):
         self.window.set_child(root)
 
         header = Gtk.HeaderBar()
-        brand = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=11)
+        brand_mark = Gtk.Label(label="GH")
+        brand_mark.add_css_class("brand-mark")
+        brand.append(brand_mark)
+        brand_text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         brand_title = Gtk.Label(label="Gaming Hub", xalign=0)
         brand_title.add_css_class("brand-title")
         brand_subtitle = Gtk.Label(label="DEINE SPIELE. DEIN PLATZ.", xalign=0)
         brand_subtitle.add_css_class("muted")
         brand_subtitle.add_css_class("eyebrow")
-        brand.append(brand_title)
-        brand.append(brand_subtitle)
+        brand_text.append(brand_title)
+        brand_text.append(brand_subtitle)
+        brand.append(brand_text)
         header.set_title_widget(brand)
-        self.clock_label = Gtk.Label(label="", xalign=0)
-        self.clock_label.add_css_class("muted")
-        header.pack_start(self.clock_label)
+        self.clock_label = Gtk.Label(label="", xalign=1)
+        self.clock_label.add_css_class("clock")
+        header.pack_end(self.clock_label)
         self.window.set_titlebar(header)
 
+        toolbar_scroll = Gtk.ScrolledWindow()
+        toolbar_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+        toolbar_scroll.set_min_content_height(54)
+        toolbar_scroll.add_css_class("toolbar-surface")
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        toolbar.set_margin_start(10)
+        toolbar.set_margin_end(10)
+        toolbar.set_margin_top(6)
+        toolbar.set_margin_bottom(6)
+        toolbar_scroll.set_child(toolbar)
+        root.append(toolbar_scroll)
         for text, callback in (
             ("＋ Spiel hinzufügen", self._add_game),
-            ("Besitzliste", self._import_list),
+            ("Besitzliste importieren", self._import_list),
             ("Installierte finden", self._scan_installed),
             ("Overlay", self._toggle_overlay),
-            ("Design", self._open_theme_settings),
+            ("Design & Lesbarkeit", self._open_theme_settings),
         ):
             button = Gtk.Button(label=text)
             button.connect("clicked", callback)
-            header.pack_end(button)
+            if text == "＋ Spiel hinzufügen":
+                button.add_css_class("suggested-action")
+                self.add_game_button = button
+            toolbar.append(button)
 
         category_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         category_row.add_css_class("category-row")
@@ -584,6 +607,7 @@ class GamingHubApplication(Gtk.Application):
     def _add_game(self, *_args: Any) -> None:
         assert self.window
         dialog = Gtk.Dialog(title="Spiel zur Bibliothek hinzufügen", transient_for=self.window, modal=True)
+        self.active_add_dialog = dialog
         dialog.set_default_size(620, 650)
         dialog.add_button("Abbrechen", Gtk.ResponseType.CANCEL)
         dialog.add_button("Speichern", Gtk.ResponseType.ACCEPT)
@@ -642,8 +666,11 @@ class GamingHubApplication(Gtk.Application):
             if result == Gtk.ResponseType.ACCEPT:
                 title = name.get_text().strip()
                 if not title:
-                    self._dialog("Titel fehlt", "Bitte gib dem Spiel einen Namen.")
+                    name.grab_focus()
+                    name.add_css_class("error")
+                    self._set_status("Bitte gib dem Spiel zuerst einen Titel.")
                     return
+                name.remove_css_class("error")
                 selected = category.get_selected_item()
                 category_text = selected.get_string() if selected else "Spiele"
                 target_text = target.get_text().strip()
@@ -670,8 +697,11 @@ class GamingHubApplication(Gtk.Application):
                 self._set_status(f"{title} wurde lokal zur Bibliothek hinzugefügt.")
                 self._schedule_artwork_search()
             dialog.destroy()
+            if self.active_add_dialog is dialog:
+                self.active_add_dialog = None
         dialog.connect("response", response)
         dialog.present()
+        name.grab_focus()
 
     def _choose_file_for_entry(self, _button: Gtk.Button, entry: Gtk.Entry, file_type: str) -> None:
         assert self.window
@@ -1043,11 +1073,16 @@ class GamingHubApplication(Gtk.Application):
         card_width, card_height = (276, 278) if compact else (292, 294)
         css = f"""
         window {{ background: {background}; color: {palette['text']}; font-family: {font}; font-size: 14px; }}
-        headerbar, .carousel-frame, .surface {{ background-color: {palette['surface']}; color: {palette['text']}; border: 1px solid {palette['outline']}; border-radius: {radius}; }}
-        headerbar {{ padding: 8px 14px; }}
+        headerbar, .toolbar-surface, .carousel-frame, .surface {{ background-color: {palette['surface']}; color: {palette['text']}; border: 1px solid {palette['outline']}; border-radius: {radius}; }}
+        headerbar {{ padding: 8px 14px; min-height: 68px; }}
+        .brand-mark {{ min-width: 42px; min-height: 42px; padding: 2px; background-color: #4b3c6c; color: {palette['accent']}; border: 1px solid {palette['outline']}; border-radius: 12px; font-size: 17px; font-weight: 900; }}
+        .brand-title {{ font-size: 19px; font-weight: 700; }}
+        .clock {{ font-size: 15px; font-weight: 600; color: {palette['text']}; }}
+        .toolbar-surface {{ padding: 2px; }}
         button {{ background: {palette['raised']}; color: {palette['text']}; border: 1px solid {palette['outline']}; border-radius: {radius}; padding: 9px 14px; min-height: 38px; }}
         button:hover, button:focus {{ border-color: {palette['accent']}; }}
-        button.suggested-action, .accent, .eyebrow {{ color: {palette['accent']}; }}
+        button.suggested-action {{ background: {palette['accent']}; color: #241a35; border-color: {palette['accent']}; font-weight: 700; }}
+        .accent, .eyebrow {{ color: {palette['accent']}; }}
         button.game-card {{ padding: 8px; min-width: {card_width}px; min-height: {card_height}px; background: {palette['surface']}; border-radius: {radius}; }}
         button.game-card.selected {{ border: 3px solid {palette['accent']}; }}
         button.game-card:hover {{ border-color: {palette['accent']}; }}
@@ -1056,7 +1091,6 @@ class GamingHubApplication(Gtk.Application):
         .cover-initials {{ color: {palette['text']}; font-size: 48px; font-weight: 800; }}
         .category-badge {{ background: {palette['surface']}; color: {palette['text']}; padding: 5px 8px; border-radius: 8px; font-size: 10px; }}
         .favorite-mark {{ color: {palette['accent']}; font-size: 20px; }}
-        .brand-title {{ font-size: 19px; font-weight: 700; }}
         .hero-title {{ font-size: 34px; font-weight: 700; }}
         .tile-title {{ font-size: 16px; font-weight: 700; }}
         .tile-status, .muted {{ color: {palette['muted']}; }}
@@ -1079,7 +1113,7 @@ class GamingHubApplication(Gtk.Application):
 
 def main() -> int:
     app = GamingHubApplication()
-    return app.run(None)
+    return app.run(sys.argv)
 
 
 if __name__ == "__main__":
