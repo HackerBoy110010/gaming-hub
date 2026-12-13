@@ -46,7 +46,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install Arch build tools and runtime dependencies
-        run: pacman -Syu --noconfirm --needed base-devel git gtk4 python python-gobject python-evdev python-secretstorage shadow util-linux weston xorg-server-xvfb
+        run: pacman -Syu --noconfirm --needed base-devel dbus git gtk4 python python-gobject python-evdev python-secretstorage shadow util-linux weston xorg-server-xvfb
       - uses: actions/checkout@v4
       - name: Compile and test Linux edition
         env:
@@ -60,7 +60,7 @@ jobs:
       - name: Launch GTK app on a headless Wayland compositor and add a game
         env:
           PYTHONPATH: linux/app
-        run: bash linux/tests/wayland_smoke.sh
+        run: dbus-run-session -- bash linux/tests/wayland_smoke.sh
       - name: Build CachyOS/Arch package
         run: |
           useradd --create-home builder
